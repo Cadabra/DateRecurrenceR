@@ -8,7 +8,7 @@ namespace DateRecurrenceR.Recurrences;
 /// <summary>
 /// Represents a monthly recurrence based on a specific day of the month.
 /// </summary>
-public readonly struct MonthlyByDayOfMonthRecurrence : IRecurrence<MonthlyByDayOfMonthRecurrence, MonthlyEnumerator>
+public readonly partial struct MonthlyByDayOfMonthRecurrence : IRecurrence<MonthlyByDayOfMonthRecurrence, MonthlyEnumerator>
 {
     private readonly MonthlyByDayOfMonthPattern _pattern;
     private readonly DateOnly _startDate;

@@ -8,7 +8,7 @@ namespace DateRecurrenceR.Recurrences;
 /// <summary>
 /// Represents a weekly recurrence based on specific days of the week.
 /// </summary>
-public readonly struct WeeklyByWeekDaysRecurrence : IRecurrence<WeeklyByWeekDaysRecurrence, WeeklyEnumerator>
+public readonly partial struct WeeklyByWeekDaysRecurrence : IRecurrence<WeeklyByWeekDaysRecurrence, WeeklyEnumerator>
 {
     private readonly WeeklyByWeekDaysPattern _pattern;
     private readonly WeeklyHash _weeklyHash;

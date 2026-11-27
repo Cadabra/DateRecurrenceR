@@ -64,17 +64,39 @@ There is one struct per pattern kind: `DailyRecurrence`, `WeeklyByWeekDaysRecurr
 ```csharp
 public interface IRecurrence
 {
+    // Bounds and size
     DateOnly StartDate { get; }
     DateOnly StopDate { get; }
     int Count { get; }
+    bool Any();
 
+    // Single occurrences
+    DateOnly First();
+    bool TryGetFirst(out DateOnly result);
+    DateOnly Last();
+    bool TryGetLast(out DateOnly result);
+    DateOnly ElementAt(int index);
+    DateOnly ElementAt(Index index);
+
+    // Lookup by date
     bool Contains(DateOnly dateToCheck);
+    int IndexOf(DateOnly dateToFind);
 
+    // Smaller recurrences
     IRecurrence GetSubRange(int takeCount);
     IRecurrence GetSubRange(DateOnly fromDate, int takeCount);
     IRecurrence GetSubRange(DateOnly fromDate, DateOnly toDate);
+    IRecurrence Take(int count);
+    IRecurrence Take(Range range);
+    IRecurrence TakeLast(int count);
+    IRecurrence Skip(int count);
+    IRecurrence SkipLast(int count);
 
+    // All occurrences
     IEnumerator<DateOnly> GetEnumerator();
+    int CopyTo(Span<DateOnly> destination);
+    DateOnly[] ToArray();
+    List<DateOnly> ToList();
 }
 ```
 
@@ -115,6 +137,41 @@ foreach (var date in recurrence.GetSubRange(new DateOnly(2026, 2, 1), takeCount:
 {
     Console.WriteLine(date);
 }
+```
+
+### LINQ-style methods
+
+A recurrence has the methods you know from LINQ, with the same names and the same behavior.
+The difference is the cost: the answer is calculated from the pattern, not found by enumeration.
+
+```csharp
+recurrence.Any();                             // true if there is at least one occurrence
+recurrence.First();                           // throws InvalidOperationException if empty
+recurrence.TryGetLast(out var last);          // non-throwing variant
+recurrence.ElementAt(250);                    // the 251st occurrence, calculated
+recurrence.ElementAt(^1);                     // the last occurrence
+recurrence.IndexOf(new DateOnly(2026, 1, 30)); // position of a date, or -1
+
+var page = recurrence.Skip(20).Take(10);      // a smaller recurrence, like GetSubRange
+var tail = recurrence.TakeLast(3);
+var middle = recurrence.Take(5..^5);
+```
+
+`Skip`, `SkipLast`, `Take` and `TakeLast` return a recurrence of the same type, so you can
+chain them and then call `Contains`, `ElementAt` or `foreach` on the result.
+
+On the concrete structs none of these methods allocates memory or runs a loop.
+Through the `IRecurrence` interface, the methods that return a recurrence box the result,
+as `GetSubRange` does.
+
+Three methods write all dates out. They are the only ones that enumerate:
+
+```csharp
+DateOnly[] buffer = ArrayPool<DateOnly>.Shared.Rent(recurrence.Count);
+int written = recurrence.CopyTo(buffer); // no allocation, writes into your buffer
+
+DateOnly[] array = recurrence.ToArray(); // one array of exactly Count dates
+List<DateOnly> list = recurrence.ToList();
 ```
 
 ## Compact String Representation

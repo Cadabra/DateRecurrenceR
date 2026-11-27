@@ -8,7 +8,7 @@ namespace DateRecurrenceR.Recurrences;
 /// <summary>
 /// Represents a yearly recurrence based on a specific day of the month within a year.
 /// </summary>
-public readonly struct YearlyByDayOfMonthRecurrence : IRecurrence<YearlyByDayOfMonthRecurrence, YearlyEnumerator>
+public readonly partial struct YearlyByDayOfMonthRecurrence : IRecurrence<YearlyByDayOfMonthRecurrence, YearlyEnumerator>
 {
     private readonly YearlyByDayOfMonthPattern _pattern;
     private readonly DateOnly _startDate;

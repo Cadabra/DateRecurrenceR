@@ -4,7 +4,7 @@ using DateRecurrenceR.Core;
 namespace DateRecurrenceR.Recurrences;
 
 /// <inheritdoc />
-public readonly struct DailyRecurrence : IRecurrence<DailyRecurrence, DailyEnumerator>
+public readonly partial struct DailyRecurrence : IRecurrence<DailyRecurrence, DailyEnumerator>
 {
     private readonly DailyPattern _pattern;
     private readonly DateOnly _startDate;
