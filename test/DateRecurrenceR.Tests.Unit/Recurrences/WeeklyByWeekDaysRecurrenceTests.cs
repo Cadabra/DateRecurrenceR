@@ -445,5 +445,82 @@ public class WeeklyByWeekDaysRecurrenceTests : RecurrenceContractTests<WeeklyByW
         Collect(sut).Should().Equal(new DateOnly(2024, 1, 1), new DateOnly(2024, 1, 5));
         sut.Contains(new DateOnly(2024, 1, 5)).Should().BeTrue();
         sut.Contains(new DateOnly(2024, 1, 8)).Should().BeFalse();
+        sut.ElementAt(0).Should().Be(new DateOnly(2024, 1, 1));
+        sut.ElementAt(^1).Should().Be(new DateOnly(2024, 1, 5));
+        sut.IndexOf(new DateOnly(2024, 1, 5)).Should().Be(1);
+        sut.IndexOf(new DateOnly(2024, 1, 8)).Should().Be(-1);
+        Collect(sut.Skip(1)).Should().Equal(new DateOnly(2024, 1, 5));
+    }
+
+    /// <summary>
+    /// <c>ElementAt</c> and <c>IndexOf</c> are calculated from the weekday layout instead of being
+    /// enumerated, so they are checked against the enumerator for every combination of selected days,
+    /// first day of the week and weekday of the begin date.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void ElementAt_and_IndexOf_match_the_enumerator_for_every_weekday_layout(int interval)
+    {
+        const int count = 17;
+
+        for (var mask = 1; mask < 1 << DaysInWeek; mask++)
+        {
+            var weekDays = new WeekDays(
+                (mask & 1) != 0,
+                (mask & 2) != 0,
+                (mask & 4) != 0,
+                (mask & 8) != 0,
+                (mask & 16) != 0,
+                (mask & 32) != 0,
+                (mask & 64) != 0);
+
+            for (var firstDayOfWeek = DayOfWeek.Sunday; firstDayOfWeek <= DayOfWeek.Saturday; firstDayOfWeek++)
+            {
+                var pattern = new WeeklyByWeekDaysPattern(new Interval(interval), weekDays, firstDayOfWeek);
+
+                for (var beginOffset = 0; beginOffset < DaysInWeek; beginOffset++)
+                {
+                    var beginDate = new DateOnly(2026, 1, 1).AddDays(beginOffset);
+                    var sut = WeeklyByWeekDaysRecurrence.New(new DateRange(beginDate, count), pattern);
+                    var skipped = sut.Skip(3);
+                    var dates = Collect(sut);
+                    var layout = $"days mask {mask}, week starts on {firstDayOfWeek}, begin date {beginDate:yyyy-MM-dd}";
+
+                    if (dates.Count != count) Assert.Fail($"unexpected count {dates.Count} for {layout}");
+
+                    for (var i = 0; i < count; i++)
+                    {
+                        if (sut.ElementAt(i) != dates[i])
+                        {
+                            Assert.Fail($"ElementAt({i}) is {sut.ElementAt(i):yyyy-MM-dd}, expected {dates[i]:yyyy-MM-dd} for {layout}");
+                        }
+
+                        if (sut.IndexOf(dates[i]) != i)
+                        {
+                            Assert.Fail($"IndexOf({dates[i]:yyyy-MM-dd}) is {sut.IndexOf(dates[i])}, expected {i} for {layout}");
+                        }
+
+                        // A slice re-anchors the recurrence on a later occurrence and must keep every position.
+                        var expectedInSlice = i < 3 ? -1 : i - 3;
+                        if (skipped.IndexOf(dates[i]) != expectedInSlice)
+                        {
+                            Assert.Fail($"Skip(3).IndexOf({dates[i]:yyyy-MM-dd}) is {skipped.IndexOf(dates[i])}, expected {expectedInSlice} for {layout}");
+                        }
+
+                        if (i >= 3 && skipped.ElementAt(i - 3) != dates[i])
+                        {
+                            Assert.Fail($"Skip(3).ElementAt({i - 3}) is {skipped.ElementAt(i - 3):yyyy-MM-dd}, expected {dates[i]:yyyy-MM-dd} for {layout}");
+                        }
+                    }
+
+                    if (!Collect(skipped).SequenceEqual(dates.Skip(3)))
+                    {
+                        Assert.Fail($"Skip(3) does not enumerate the remaining occurrences for {layout}");
+                    }
+                }
+            }
+        }
     }
 }

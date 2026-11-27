@@ -18,6 +18,21 @@ public interface IRecurrence<T, TEnum> : IRecurrence
     /// <inheritdoc cref="IRecurrence.GetSubRange(DateOnly, DateOnly)"/>
     new T GetSubRange(DateOnly fromDate, DateOnly toDate);
 
+    /// <inheritdoc cref="IRecurrence.Take(int)"/>
+    new T Take(int count);
+
+    /// <inheritdoc cref="IRecurrence.Take(Range)"/>
+    new T Take(Range range);
+
+    /// <inheritdoc cref="IRecurrence.TakeLast(int)"/>
+    new T TakeLast(int count);
+
+    /// <inheritdoc cref="IRecurrence.Skip(int)"/>
+    new T Skip(int count);
+
+    /// <inheritdoc cref="IRecurrence.SkipLast(int)"/>
+    new T SkipLast(int count);
+
     /// <inheritdoc cref="IRecurrence.GetEnumerator"/>
     new TEnum GetEnumerator();
 }
