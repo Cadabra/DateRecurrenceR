@@ -5,6 +5,8 @@ namespace DateRecurrenceR.Recurrences;
 /// </summary>
 /// <typeparam name="T">The concrete recurrence type.</typeparam>
 /// <typeparam name="TEnum">The enumerator type for iterating dates.</typeparam>
+// T and TEnum are constrained to struct, and variance does not apply to value types.
+// ReSharper disable TypeParameterCanBeVariant
 public interface IRecurrence<T, TEnum> : IRecurrence
     where T :  struct, IRecurrence
     where TEnum : struct, IEnumerator<DateOnly>

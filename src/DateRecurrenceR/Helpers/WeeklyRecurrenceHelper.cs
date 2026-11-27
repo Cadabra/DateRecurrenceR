@@ -132,7 +132,7 @@ internal static class WeeklyRecurrenceHelper
         return diff;
     }
 
-    internal static int GetCount(DateOnly startDate, WeekDays weekDays, DayOfWeek firstDayOfWeek, int interval,
+    private static int GetCount(DateOnly startDate, WeekDays weekDays, DayOfWeek firstDayOfWeek, int interval,
         DateOnly endDate)
     {
         if (endDate < startDate)
@@ -157,7 +157,7 @@ internal static class WeeklyRecurrenceHelper
         return actualCount;
     }
 
-    internal static int GetCount(DateOnly startDate, WeekDays weekDays, DayOfWeek firstDayOfWeek, int interval,
+    private static int GetCount(DateOnly startDate, WeekDays weekDays, DayOfWeek firstDayOfWeek, int interval,
         int expectedCount)
     {
         if (expectedCount < 1)

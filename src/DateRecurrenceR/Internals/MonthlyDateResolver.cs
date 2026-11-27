@@ -30,7 +30,7 @@ internal readonly struct MonthlyDateResolver
 
     public static MonthlyDateResolver ByDayOfWeek(DayOfWeek dayOfWeek, IndexOfDay indexOfDay)
     {
-        return new MonthlyDateResolver(default, dayOfWeek, indexOfDay, byDayOfWeek: true);
+        return new MonthlyDateResolver(0, dayOfWeek, indexOfDay, byDayOfWeek: true);
     }
 
     public DateOnly GetDate(int year, int month)

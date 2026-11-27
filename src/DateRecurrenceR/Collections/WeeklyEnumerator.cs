@@ -31,14 +31,7 @@ public struct WeeklyEnumerator : IEnumerator<DateOnly>
             return false;
         }
 
-        if (_count == 0)
-        {
-            Current = _start;
-        }
-        else
-        {
-            Current = Current.AddDays(_nextIncrement);
-        }
+        Current = _count == 0 ? _start : Current.AddDays(_nextIncrement);
 
         _count++;
 

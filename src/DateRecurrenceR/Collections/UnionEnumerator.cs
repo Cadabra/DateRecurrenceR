@@ -34,13 +34,14 @@ internal sealed class UnionEnumerator : IEnumerator<DateOnly>
         Current = default;
     }
 
-    public UnionEnumerator(IReadOnlyList<IEnumerator<DateOnly>> enumerators)
+    // Takes an array rather than IReadOnlyList<T>: foreach over an array needs no enumerator.
+    public UnionEnumerator(IEnumerator<DateOnly>[] enumerators)
     {
         var hash = new HashSet<EWrapper>();
 
-        for (var i = 0; i < enumerators.Count; i++)
+        foreach (var enumerator in enumerators)
         {
-            Add(hash, enumerators[i]);
+            Add(hash, enumerator);
         }
 
         _enumerators = hash.ToArray();
@@ -66,9 +67,9 @@ internal sealed class UnionEnumerator : IEnumerator<DateOnly>
     {
         if (enumerator is UnionEnumerator ue)
         {
-            for (var j = 0; j < ue._enumerators.Length; j++)
+            foreach (var wrapper in ue._enumerators)
             {
-                hash.Add(ue._enumerators[j]);
+                hash.Add(wrapper);
             }
         }
         else
@@ -137,16 +138,10 @@ internal sealed class UnionEnumerator : IEnumerator<DateOnly>
     {
     }
 
-    private struct EWrapper : IEquatable<EWrapper>
+    private struct EWrapper(IEnumerator<DateOnly> @enum) : IEquatable<EWrapper>
     {
-        public EWrapper(IEnumerator<DateOnly> @enum)
-        {
-            Enum = @enum;
-            CanMoveNext = true;
-        }
-
-        public IEnumerator<DateOnly> Enum { get; }
-        public bool CanMoveNext { get; private set; }
+        public IEnumerator<DateOnly> Enum { get; } = @enum;
+        public bool CanMoveNext { get; private set; } = true;
 
         public bool MoveNext()
         {
