@@ -146,4 +146,100 @@ public abstract class RecurrenceContractTests<TRecurrence> where TRecurrence : s
         Collector.Collect(sut).Should().BeEmpty();
         sut.Contains(sut.StartDate).Should().BeFalse();
     }
+
+    /// <summary>
+    /// Regression: <c>GetSubRange(takeCount)</c> ignored the size of the recurrence and
+    /// returned occurrences after its last date.
+    /// </summary>
+    [Fact]
+    public void SubRange_by_count_never_exceeds_the_recurrence()
+    {
+        var sut = CreateByCount(BeginDate, 4);
+
+        var dates = Collector.Collect(sut);
+        var subRange = sut.GetSubRange(10);
+
+        Collector.Collect(subRange).Should().Equal(dates);
+        subRange.Count.Should().Be(4);
+        subRange.StopDate.Should().Be(sut.StopDate);
+    }
+
+    /// <summary>
+    /// Regression: <c>GetSubRange(fromDate, takeCount)</c> continued the series past the
+    /// last date of the recurrence when <c>takeCount</c> was larger than what is left.
+    /// </summary>
+    [Fact]
+    public void SubRange_from_date_by_count_never_exceeds_the_recurrence()
+    {
+        var sut = CreateByCount(BeginDate, 6);
+
+        var dates = Collector.Collect(sut);
+        var subRange = sut.GetSubRange(dates[2], 10);
+
+        Collector.Collect(subRange).Should().Equal(dates.Skip(2));
+        subRange.StopDate.Should().Be(sut.StopDate);
+    }
+
+    /// <summary>
+    /// Regression: <c>GetSubRange(fromDate, toDate)</c> with bounds wider than the recurrence
+    /// returned dates before its first and after its last occurrence.
+    /// </summary>
+    [Fact]
+    public void SubRange_by_dates_wider_than_the_recurrence_yields_the_recurrence()
+    {
+        var sut = CreateByCount(BeginDate, 6);
+
+        var dates = Collector.Collect(sut);
+        var subRange = sut.GetSubRange(sut.StartDate.AddYears(-1), sut.StopDate.AddYears(5));
+
+        Collector.Collect(subRange).Should().Equal(dates);
+        subRange.StartDate.Should().Be(sut.StartDate);
+        subRange.StopDate.Should().Be(sut.StopDate);
+        subRange.Count.Should().Be(6);
+    }
+
+    /// <summary>
+    /// Regression: a sub-range with no occurrence in its bounds kept a real start/stop pair
+    /// (weekly) or a negative count (monthly, yearly) instead of the empty state.
+    /// </summary>
+    [Fact]
+    public void SubRange_by_dates_without_occurrences_is_empty()
+    {
+        var sut = CreateByCount(BeginDate, 8);
+
+        var dates = Collector.Collect(sut);
+        var between = sut.GetSubRange(dates[2].AddDays(1), dates[3].AddDays(-1));
+        var inverted = sut.GetSubRange(dates[6], dates[1]);
+
+        foreach (var subRange in new[] { between, inverted })
+        {
+            subRange.Count.Should().Be(0);
+            Collector.Collect(subRange).Should().BeEmpty();
+            for (var date = sut.StartDate; date <= sut.StopDate; date = date.AddDays(1))
+            {
+                subRange.Contains(date).Should().BeFalse($"an empty sub-range must not contain {date:O}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Regression: an end date before the first occurrence produced a negative count
+    /// (monthly, yearly) or a recurrence that still contained dates (weekly).
+    /// </summary>
+    [Fact]
+    public void End_date_before_the_first_occurrence_creates_an_empty_recurrence()
+    {
+        var firstOccurrence = CreateByCount(BeginDate, 1).StartDate;
+
+        var dayBefore = CreateByEndDate(BeginDate, firstOccurrence.AddDays(-1));
+        var yearsBefore = CreateByEndDate(BeginDate, BeginDate.AddYears(-3));
+
+        foreach (var sut in new[] { dayBefore, yearsBefore })
+        {
+            sut.Count.Should().Be(0);
+            Collector.Collect(sut).Should().BeEmpty();
+            sut.Contains(firstOccurrence).Should().BeFalse();
+            sut.Contains(sut.StartDate).Should().BeFalse();
+        }
+    }
 }

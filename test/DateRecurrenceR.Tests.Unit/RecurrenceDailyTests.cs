@@ -198,4 +198,43 @@ public sealed class RecurrenceDailyTests
             new DateOnly(2026, 1, 10), new DateOnly(2026, 1, 31), new Interval(1)));
         clippedByEnd.Should().Equal(Enumerable.Range(10, 11).Select(d => new DateOnly(2026, 1, d)));
     }
+
+    /// <summary>
+    /// Regression: the by-dates overload yielded one date after the stop date when the first
+    /// occurrence was past it by less than one interval.
+    /// </summary>
+    [Fact]
+    public void Daily_ByDates_returns_empty_when_the_window_ends_before_the_next_occurrence()
+    {
+        var dates = Collect(Recurrence.Daily(
+            new DateOnly(2024, 1, 1), new DateOnly(2024, 12, 31),
+            new DateOnly(2024, 1, 2), new DateOnly(2024, 1, 5), new Interval(7)));
+
+        dates.Should().BeEmpty();
+    }
+
+    /// <summary>Regression: an end date before the begin date still yielded the begin date.</summary>
+    [Fact]
+    public void Daily_ByDates_returns_empty_when_endDate_is_before_beginDate()
+    {
+        var dates = Collect(Recurrence.Daily(new DateOnly(2024, 1, 10), new DateOnly(2024, 1, 5), new Interval(7)));
+
+        dates.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Regression: with the largest interval the start-date arithmetic wrapped around
+    /// <see cref="int"/> and threw <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    [Fact]
+    public void Daily_with_the_largest_interval_does_not_overflow()
+    {
+        var begin = new DateOnly(2024, 1, 1);
+
+        var fromBegin = Collect(Recurrence.Daily(begin, 3, Interval.MaxValue));
+        var fromLater = Collect(Recurrence.Daily(begin, begin.AddDays(1), 3, Interval.MaxValue));
+
+        fromBegin.Should().Equal(begin);
+        fromLater.Should().BeEmpty();
+    }
 }

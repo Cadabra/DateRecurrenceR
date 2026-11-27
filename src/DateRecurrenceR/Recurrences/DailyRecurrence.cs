@@ -94,7 +94,7 @@ public readonly struct DailyRecurrence : IRecurrence<DailyRecurrence, DailyEnume
     {
         if (_count == 0) return this;
 
-        return new DailyRecurrence(_startDate, takeCount, _pattern);
+        return new DailyRecurrence(_startDate, Math.Min(takeCount, _count), _pattern);
     }
 
     /// <inheritdoc />
@@ -106,6 +106,9 @@ public readonly struct DailyRecurrence : IRecurrence<DailyRecurrence, DailyEnume
         {
             return new DailyRecurrence(DateOnly.MaxValue, 0, _pattern);
         }
+
+        var bounded = new DailyRecurrence(startDate, _stopDate, _pattern);
+        if (takeCount >= bounded._count) return bounded;
 
         return new DailyRecurrence(startDate, takeCount, _pattern);
     }
@@ -120,7 +123,7 @@ public readonly struct DailyRecurrence : IRecurrence<DailyRecurrence, DailyEnume
             return new DailyRecurrence(DateOnly.MaxValue, 0, _pattern);
         }
 
-        return new DailyRecurrence(startDate, toDate, _pattern);
+        return new DailyRecurrence(startDate, toDate < _stopDate ? toDate : _stopDate, _pattern);
     }
 
     private bool TryAlignToGrid(DateOnly fromDate, out DateOnly alignedDate)

@@ -128,4 +128,17 @@ public class MonthlyByDayOfMonthRecurrenceTests : RecurrenceContractTests<Monthl
         sut.Contains(new DateOnly(2026, 3, 15)).Should().BeTrue();
         sut.Contains(new DateOnly(2026, 2, 15)).Should().BeFalse("February is an off-interval month");
     }
+
+    /// <summary>
+    /// Regression: a default pattern held day of month 0 and threw
+    /// <see cref="ArgumentOutOfRangeException"/> when the recurrence was created.
+    /// </summary>
+    [Fact]
+    public void New_with_default_pattern_recurs_on_the_first_day_of_every_month()
+    {
+        var sut = MonthlyByDayOfMonthRecurrence.New(new DateRange(new DateOnly(2024, 1, 1), 3), default);
+
+        Collector.Collect(sut).Should().Equal(
+            new DateOnly(2024, 1, 1), new DateOnly(2024, 2, 1), new DateOnly(2024, 3, 1));
+    }
 }

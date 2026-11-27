@@ -12,4 +12,10 @@ public class ConstantTests
         DaysInWeek.Should().Be(7);
         MonthsInYear.Should().Be(12);
     }
+
+    [Fact]
+    public void DaysBeyondCalendar_is_one_more_than_the_last_day_number()
+    {
+        DaysBeyondCalendar.Should().Be(DateOnly.MaxValue.DayNumber + 1);
+    }
 }

@@ -433,4 +433,34 @@ public sealed class RecurrenceMonthlyTests
             new DateOnly(2026, 5, 15), new DateOnly(2026, 6, 15));
         byEnd.Should().Equal(byTo);
     }
+
+    /// <summary>
+    /// Regression: an end date before the first occurrence stepped back to month 0 of year 1
+    /// and threw <see cref="ArgumentOutOfRangeException"/> instead of yielding nothing.
+    /// </summary>
+    [Fact]
+    public void Monthly_ByDates_returns_empty_when_endDate_is_before_the_first_occurrence_near_MinValue()
+    {
+        var byDayOfMonth = Collect(Recurrence.Monthly(
+            DateOnly.MinValue, new DateOnly(1, 1, 10), new DayOfMonth(15), new Interval(1)));
+        var byDayOfWeek = Collect(Recurrence.Monthly(
+            DateOnly.MinValue, new DateOnly(1, 1, 10), DayOfWeek.Monday, IndexOfDay.Last, new Interval(1)));
+
+        byDayOfMonth.Should().BeEmpty();
+        byDayOfWeek.Should().BeEmpty();
+    }
+
+    /// <summary>The largest interval yields the first occurrence only and nothing after it.</summary>
+    [Fact]
+    public void Monthly_with_the_largest_interval_yields_only_the_first_date()
+    {
+        var begin = new DateOnly(2024, 1, 1);
+
+        var fromBegin = Collect(Recurrence.Monthly(begin, 3, new DayOfMonth(1), Interval.MaxValue));
+        var fromLater = Collect(Recurrence.Monthly(
+            begin, new DateOnly(2024, 2, 1), 3, new DayOfMonth(1), Interval.MaxValue));
+
+        fromBegin.Should().Equal(begin);
+        fromLater.Should().BeEmpty();
+    }
 }

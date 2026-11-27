@@ -211,4 +211,106 @@ public sealed class RecurrenceWeeklyTests
         byTo.Should().Equal(byEnd).And.OnlyContain(d => d >= new DateOnly(2026, 1, 12) && d <= new DateOnly(2026, 1, 23));
         byTo.Should().NotBeEmpty();
     }
+
+    /// <summary>
+    /// Regression: a count larger than the occurrences left before <see cref="DateOnly.MaxValue"/>
+    /// threw <see cref="ArgumentOutOfRangeException"/> instead of stopping at the last valid date.
+    /// </summary>
+    [Fact]
+    public void Weekly_ByCount_stops_at_the_last_date_before_MaxValue()
+    {
+        var weekDays = new WeekDays(DayOfWeek.Monday);
+
+        var dates = Collect(Recurrence.Weekly(
+            new DateOnly(9999, 12, 1), int.MaxValue, weekDays, DayOfWeek.Monday, new Interval(1)));
+
+        dates.Should().Equal(
+            new DateOnly(9999, 12, 6),
+            new DateOnly(9999, 12, 13),
+            new DateOnly(9999, 12, 20),
+            new DateOnly(9999, 12, 27));
+    }
+
+    /// <summary>Regression: a large interval whose second occurrence is past year 9999 threw.</summary>
+    [Fact]
+    public void Weekly_ByCount_with_interval_past_MaxValue_yields_only_the_first_date()
+    {
+        var weekDays = new WeekDays(DayOfWeek.Monday);
+
+        var dates = Collect(Recurrence.Weekly(
+            new DateOnly(2024, 1, 1), 3, weekDays, DayOfWeek.Monday, new Interval(600_000)));
+
+        dates.Should().Equal(new DateOnly(2024, 1, 1));
+    }
+
+    /// <summary>Regression: near the calendar end the result held more dates than requested.</summary>
+    [Fact]
+    public void Weekly_ByCount_near_MaxValue_respects_the_requested_count()
+    {
+        var weekDays = new WeekDays(true, true, true, true, true, true, true);
+
+        var dates = Collect(Recurrence.Weekly(
+            new DateOnly(9999, 12, 27), 2, weekDays, DayOfWeek.Monday, new Interval(1)));
+
+        dates.Should().Equal(new DateOnly(9999, 12, 27), new DateOnly(9999, 12, 28));
+    }
+
+    /// <summary>
+    /// Regression: with <c>fromDate</c> before <c>beginDate</c> the series started on the first
+    /// selected day of the begin week, which can be earlier than <c>beginDate</c>.
+    /// </summary>
+    [Fact]
+    public void Weekly_ByCount_never_starts_before_beginDate_when_fromDate_is_earlier()
+    {
+        var weekDays = new WeekDays(DayOfWeek.Monday, DayOfWeek.Wednesday);
+
+        // 2024-01-10 is a Wednesday; the Monday of that week (2024-01-08) is before the begin date.
+        var dates = Collect(Recurrence.Weekly(
+            new DateOnly(2024, 1, 10), new DateOnly(2023, 12, 1), 3, weekDays, DayOfWeek.Monday, new Interval(1)));
+
+        dates.Should().Equal(
+            new DateOnly(2024, 1, 10),
+            new DateOnly(2024, 1, 15),
+            new DateOnly(2024, 1, 17));
+    }
+
+    /// <summary>
+    /// Regression: an end date before the first occurrence near the calendar start produced a
+    /// negative day number and threw <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    [Fact]
+    public void Weekly_ByDates_returns_empty_when_endDate_is_before_the_first_occurrence_near_MinValue()
+    {
+        var weekDays = new WeekDays(DayOfWeek.Wednesday);
+
+        var dates = Collect(Recurrence.Weekly(
+            new DateOnly(1, 1, 3), new DateOnly(1, 1, 1), weekDays, DayOfWeek.Monday, new Interval(1)));
+
+        dates.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Regression: with a very large interval the length of the period in days wrapped around
+    /// <see cref="int"/> and the call threw <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    [Theory]
+    [InlineData(400_000_000)]
+    [InlineData(613_566_757)] // 7 * 613,566,757 = 2^32 + 3, which wraps to 3 in int
+    [InlineData(int.MaxValue)]
+    public void Weekly_with_a_very_large_interval_yields_only_the_first_week(int interval)
+    {
+        var weekDays = new WeekDays(DayOfWeek.Monday, DayOfWeek.Friday);
+        var begin = new DateOnly(2024, 1, 1);
+        var firstWeek = new[] { new DateOnly(2024, 1, 1), new DateOnly(2024, 1, 5) };
+
+        var byCount = Collect(Recurrence.Weekly(begin, 5, weekDays, DayOfWeek.Monday, new Interval(interval)));
+        var byDates = Collect(Recurrence.Weekly(
+            begin, DateOnly.MaxValue, weekDays, DayOfWeek.Monday, new Interval(interval)));
+        var fromNextWeek = Collect(Recurrence.Weekly(
+            begin, new DateOnly(2024, 1, 8), 5, weekDays, DayOfWeek.Monday, new Interval(interval)));
+
+        byCount.Should().Equal(firstWeek);
+        byDates.Should().Equal(firstWeek);
+        fromNextWeek.Should().BeEmpty();
+    }
 }

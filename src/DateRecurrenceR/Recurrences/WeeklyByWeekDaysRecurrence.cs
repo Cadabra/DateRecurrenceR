@@ -127,6 +127,13 @@ public readonly struct WeeklyByWeekDaysRecurrence : IRecurrence<WeeklyByWeekDays
             pattern.FirstDayOfWeek,
             pattern.Interval,
             endDate);
+
+        if (_count < 1)
+        {
+            _startDate = DateOnly.MaxValue;
+            _stopDate = DateOnly.MinValue;
+            _count = 0;
+        }
     }
 
     /// <inheritdoc />
@@ -146,7 +153,7 @@ public readonly struct WeeklyByWeekDaysRecurrence : IRecurrence<WeeklyByWeekDays
         if (dateToCheck < _startDate || _stopDate < dateToCheck) return false;
 
         var fwdI = WeekDaysHelper.DayToIndex(_startDate.DayOfWeek, _pattern.FirstDayOfWeek);
-        if ((dateToCheck.DayNumber - _startDate.DayNumber + fwdI) % (_pattern.Interval * DaysInWeek) >= DaysInWeek)
+        if ((dateToCheck.DayNumber - _startDate.DayNumber + fwdI) % ((long)_pattern.Interval * DaysInWeek) >= DaysInWeek)
             return false;
 
         return true;
@@ -157,7 +164,7 @@ public readonly struct WeeklyByWeekDaysRecurrence : IRecurrence<WeeklyByWeekDays
     {
         if (_count == 0) return this;
 
-        return new WeeklyByWeekDaysRecurrence(_startDate, takeCount, _weeklyHash, _pattern);
+        return new WeeklyByWeekDaysRecurrence(_startDate, Math.Min(takeCount, _count), _weeklyHash, _pattern);
     }
 
     /// <inheritdoc />
@@ -165,7 +172,10 @@ public readonly struct WeeklyByWeekDaysRecurrence : IRecurrence<WeeklyByWeekDays
     {
         if (_count == 0) return this;
 
-        return New(_startDate, fromDate, takeCount, _pattern);
+        var bounded = New(_startDate, fromDate, _stopDate, _pattern);
+        if (takeCount >= bounded._count) return bounded;
+
+        return new WeeklyByWeekDaysRecurrence(bounded._startDate, takeCount, _weeklyHash, _pattern);
     }
 
     /// <inheritdoc />
@@ -173,7 +183,7 @@ public readonly struct WeeklyByWeekDaysRecurrence : IRecurrence<WeeklyByWeekDays
     {
         if (_count == 0) return this;
 
-        return New(_startDate, fromDate, toDate, _pattern);
+        return New(_startDate, fromDate, toDate < _stopDate ? toDate : _stopDate, _pattern);
     }
 
     IRecurrence IRecurrence.GetSubRange(int takeCount)

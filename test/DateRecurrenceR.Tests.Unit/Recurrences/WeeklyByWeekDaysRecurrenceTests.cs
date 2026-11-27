@@ -378,4 +378,72 @@ public class WeeklyByWeekDaysRecurrenceTests : RecurrenceContractTests<WeeklyByW
         sut.Count.Should().Be(0);
         Collect(sut).Should().BeEmpty();
     }
+
+    /// <summary>
+    /// Regression: a sub-range taken from a date before the week of the first occurrence started
+    /// on an earlier selected day of that week, before the recurrence itself starts.
+    /// </summary>
+    [Fact]
+    public void GetSubRange_from_an_earlier_date_never_starts_before_the_recurrence()
+    {
+        // Arrange: 2024-01-10 is a Wednesday, so the Monday of that week is not an occurrence.
+        var pattern = new WeeklyByWeekDaysPattern(
+            new Interval(1), new WeekDays(DayOfWeek.Monday, DayOfWeek.Wednesday), DayOfWeek.Monday);
+        var sut = WeeklyByWeekDaysRecurrence.New(new DateRange(new DateOnly(2024, 1, 10), 5), pattern);
+
+        // Act
+        var byCount = sut.GetSubRange(new DateOnly(2024, 1, 1), 3);
+        var byDates = sut.GetSubRange(new DateOnly(2024, 1, 1), new DateOnly(2024, 1, 16));
+
+        // Assert
+        byCount.StartDate.Should().Be(new DateOnly(2024, 1, 10));
+        Collect(byCount).Should().Equal(
+            new DateOnly(2024, 1, 10), new DateOnly(2024, 1, 15), new DateOnly(2024, 1, 17));
+        Collect(byDates).Should().Equal(new DateOnly(2024, 1, 10), new DateOnly(2024, 1, 15));
+    }
+
+    /// <summary>
+    /// Regression: a count larger than the occurrences left before <see cref="DateOnly.MaxValue"/>
+    /// threw <see cref="ArgumentOutOfRangeException"/> when the recurrence was created.
+    /// </summary>
+    [Fact]
+    public void New_by_count_is_limited_by_the_calendar_end()
+    {
+        // Arrange
+        var pattern = new WeeklyByWeekDaysPattern(new Interval(1), new WeekDays(DayOfWeek.Monday), DayOfWeek.Monday);
+
+        // Act
+        var sut = WeeklyByWeekDaysRecurrence.New(new DateRange(new DateOnly(9999, 12, 1), int.MaxValue), pattern);
+
+        // Assert
+        sut.Count.Should().Be(4);
+        sut.StartDate.Should().Be(new DateOnly(9999, 12, 6));
+        sut.StopDate.Should().Be(new DateOnly(9999, 12, 27));
+        Collect(sut).Should().HaveCount(4);
+    }
+
+    /// <summary>
+    /// Regression: with a very large interval <c>Contains</c> and the count used a period length
+    /// that had wrapped around <see cref="int"/>.
+    /// </summary>
+    [Theory]
+    [InlineData(400_000_000)]
+    [InlineData(613_566_757)] // 7 * 613,566,757 = 2^32 + 3, which wraps to 3 in int
+    [InlineData(int.MaxValue)]
+    public void Recurrence_with_a_very_large_interval_holds_only_the_first_week(int interval)
+    {
+        // Arrange
+        var pattern = new WeeklyByWeekDaysPattern(
+            new Interval(interval), new WeekDays(DayOfWeek.Monday, DayOfWeek.Friday), DayOfWeek.Monday);
+
+        // Act
+        var sut = WeeklyByWeekDaysRecurrence.New(new DateRange(new DateOnly(2024, 1, 1)), pattern);
+
+        // Assert
+        sut.Count.Should().Be(2);
+        sut.StopDate.Should().Be(new DateOnly(2024, 1, 5));
+        Collect(sut).Should().Equal(new DateOnly(2024, 1, 1), new DateOnly(2024, 1, 5));
+        sut.Contains(new DateOnly(2024, 1, 5)).Should().BeTrue();
+        sut.Contains(new DateOnly(2024, 1, 8)).Should().BeFalse();
+    }
 }

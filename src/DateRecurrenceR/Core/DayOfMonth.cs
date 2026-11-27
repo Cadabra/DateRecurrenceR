@@ -27,7 +27,7 @@ public readonly struct DayOfMonth : IInt32Based<DayOfMonth>
     {
         if (value is < MinVal or > MaxVal) throw new ArgumentOutOfRangeException(nameof(value));
 
-        _value = value;
+        _value = value - MinVal;
     }
 
     /// <summary>Represents the smallest possible value of <see cref="DayOfMonth" />.</summary>
@@ -64,7 +64,7 @@ public readonly struct DayOfMonth : IInt32Based<DayOfMonth>
     /// <returns>The string representation of the value of this instance, consisting of a sequence of digits ranging from 0 to 9 with no leading zeroes.</returns>
     public override string ToString()
     {
-        return _value.ToString(CultureInfo.InvariantCulture);
+        return (_value + MinVal).ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -74,7 +74,7 @@ public readonly struct DayOfMonth : IInt32Based<DayOfMonth>
     /// <returns><see cref="DayOfMonth" /> representation of the value</returns>
     public static implicit operator int(DayOfMonth dayOfMonth)
     {
-        return dayOfMonth._value;
+        return dayOfMonth._value + MinVal;
     }
 
     /// <inheritdoc />
