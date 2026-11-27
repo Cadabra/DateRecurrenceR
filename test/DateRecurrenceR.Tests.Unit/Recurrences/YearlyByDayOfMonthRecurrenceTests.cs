@@ -46,4 +46,16 @@ public class YearlyByDayOfMonthRecurrenceTests : RecurrenceContractTests<YearlyB
     {
         return YearlyByDayOfMonthRecurrence.New(range, new YearlyByDayOfMonthPattern(new Interval(1), new DayOfMonth(10), new MonthOfYear(3)));
     }
+
+    /// <summary>
+    /// Regression: a default pattern held month 0 and day 0 and threw
+    /// <see cref="ArgumentOutOfRangeException"/> when the recurrence was created.
+    /// </summary>
+    [Fact]
+    public void New_with_default_pattern_recurs_on_the_first_of_January_every_year()
+    {
+        var sut = YearlyByDayOfMonthRecurrence.New(new DateRange(new DateOnly(2024, 1, 1), 2), default);
+
+        Collector.Collect(sut).Should().Equal(new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1));
+    }
 }

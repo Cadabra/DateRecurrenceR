@@ -9,7 +9,7 @@ internal static class WeeklyRecurrenceHelper
     {
         var hash = new WeeklyHash();
 
-        var increment = DaysInWeek * (interval - 1) + 1;
+        var increment = (int)Math.Min((long)DaysInWeek * (interval - 1) + 1, DaysBeyondCalendar);
 
         var weekDayIndex = ((int)weekDays.GetMinByFirstDayOfWeek(firstDayOfWeek) + 6) % DaysInWeek;
 
@@ -41,6 +41,8 @@ internal static class WeeklyRecurrenceHelper
         int interval,
         out DateOnly startDate)
     {
+        if (fromDate < beginDate) fromDate = beginDate;
+
         if (!DateHelper.TryGetDateOfDayOfWeek(beginDate, weekDays.GetMinByFirstDayOfWeek(firstDayOfWeek),
                 firstDayOfWeek, out startDate))
         {
@@ -71,7 +73,9 @@ internal static class WeeklyRecurrenceHelper
         int interval,
         int count)
     {
-        var daysCount = GetCount(startDate, weekDays, interval, count);
+        var daysCount = GetCount(startDate, weekDays, firstDayOfWeek, interval, count);
+        if (daysCount < 1) return (startDate, 0);
+
         var endDayNumber = GetEndDateNumber(startDate, weekDays, firstDayOfWeek, interval, daysCount);
 
         return (DateOnly.FromDayNumber(endDayNumber), daysCount);
@@ -85,6 +89,8 @@ internal static class WeeklyRecurrenceHelper
         DateOnly endDate)
     {
         var daysCount = GetCount(startDate, weekDays, firstDayOfWeek, interval, endDate);
+        if (daysCount < 1) return (startDate, 0);
+
         var endDayNumber = GetEndDateNumber(startDate, weekDays, firstDayOfWeek, interval, daysCount);
 
         return (DateOnly.FromDayNumber(endDayNumber), daysCount);
@@ -104,7 +110,7 @@ internal static class WeeklyRecurrenceHelper
 
         return startDate.DayNumber
                + periodsCount * DaysInWeek * interval
-               + GetSelectedDayOffset(weekDays, startDate.DayOfWeek, firstDayOfWeek, interval, tailIndex);
+               + (int)GetSelectedDayOffset(weekDays, startDate.DayOfWeek, firstDayOfWeek, interval, tailIndex);
     }
 
     /// <summary>
@@ -112,15 +118,15 @@ internal static class WeeklyRecurrenceHelper
     /// (zero-based, in enumeration order starting at the start day). Wrapping past the end of the week lands
     /// in the next on-grid week, skipping the off-grid weeks.
     /// </summary>
-    private static int GetSelectedDayOffset(in WeekDays weekDays, DayOfWeek startDayOfWeek, DayOfWeek firstDayOfWeek,
+    private static long GetSelectedDayOffset(in WeekDays weekDays, DayOfWeek startDayOfWeek, DayOfWeek firstDayOfWeek,
         int interval, int selectedIndex)
     {
         weekDays.TryGet(selectedIndex, startDayOfWeek, out var day);
-        var diff = WeekDaysHelper.GetDiffToDay(startDayOfWeek, day);
+        long diff = WeekDaysHelper.GetDiffToDay(startDayOfWeek, day);
 
         if (WeekDaysHelper.DayToIndex(startDayOfWeek, firstDayOfWeek) + diff >= DaysInWeek)
         {
-            diff += (interval - 1) * DaysInWeek;
+            diff += (interval - 1L) * DaysInWeek;
         }
 
         return diff;
@@ -134,10 +140,10 @@ internal static class WeeklyRecurrenceHelper
             return 0;
         }
 
-        var periodDays = DaysInWeek * interval;
+        var periodDays = (long)DaysInWeek * interval;
         var rangeDaysCount = endDate.DayNumber - startDate.DayNumber + 1;
 
-        var actualCount = rangeDaysCount / periodDays * weekDays.CountOfSelected;
+        var actualCount = (int)(rangeDaysCount / periodDays) * weekDays.CountOfSelected;
         var tailDaysCount = rangeDaysCount % periodDays;
 
         for (var i = 0; i < weekDays.CountOfSelected; i++)
@@ -151,33 +157,16 @@ internal static class WeeklyRecurrenceHelper
         return actualCount;
     }
 
-    internal static int GetCount(DateOnly startDate, WeekDays weekDays, int interval, int expectedCount)
+    internal static int GetCount(DateOnly startDate, WeekDays weekDays, DayOfWeek firstDayOfWeek, int interval,
+        int expectedCount)
     {
-        if (expectedCount == 1)
+        if (expectedCount < 1)
         {
-            return expectedCount;
+            return 0;
         }
 
-        var actualCount = 0;
-        var actualPeriodCount = Math.Min(
-            expectedCount / weekDays.CountOfSelected,
-            (DateOnly.MaxValue.DayNumber - startDate.DayNumber) / (DaysInWeek * interval));
+        var maxCount = GetCount(startDate, weekDays, firstDayOfWeek, interval, DateOnly.MaxValue);
 
-        actualCount += actualPeriodCount * weekDays.CountOfSelected;
-
-        if (actualCount == expectedCount)
-        {
-            return actualCount;
-        }
-
-        var restDays = DateOnly.MaxValue.DayNumber - startDate.DayNumber - actualPeriodCount * weekDays.CountOfSelected;
-        if (restDays >= DaysInWeek)
-        {
-            return expectedCount;
-        }
-
-        var c = weekDays.GetCountOfSelected(restDays - 1, startDate.DayOfWeek);
-
-        return actualCount + c;
+        return Math.Min(expectedCount, maxCount);
     }
 }

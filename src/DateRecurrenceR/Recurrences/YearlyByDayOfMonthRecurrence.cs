@@ -103,6 +103,13 @@ public readonly struct YearlyByDayOfMonthRecurrence : IRecurrence<YearlyByDayOfM
             YearlyDateResolver.ByDayOfMonth(_pattern.MonthOfYear, _pattern.DayOfMonth),
             _pattern.Interval,
             endDate);
+
+        if (_count < 1)
+        {
+            _startDate = DateOnly.MaxValue;
+            _stopDate = DateOnly.MinValue;
+            _count = 0;
+        }
     }
 
     /// <inheritdoc />
@@ -131,7 +138,7 @@ public readonly struct YearlyByDayOfMonthRecurrence : IRecurrence<YearlyByDayOfM
     {
         if (_count == 0) return this;
 
-        return new YearlyByDayOfMonthRecurrence(_startDate, takeCount, _pattern);
+        return new YearlyByDayOfMonthRecurrence(_startDate, Math.Min(takeCount, _count), _pattern);
     }
 
     /// <inheritdoc />
@@ -139,7 +146,10 @@ public readonly struct YearlyByDayOfMonthRecurrence : IRecurrence<YearlyByDayOfM
     {
         if (_count == 0) return this;
 
-        return New(_startDate, fromDate, takeCount, _pattern);
+        var bounded = New(_startDate, fromDate, _stopDate, _pattern);
+        if (takeCount >= bounded._count) return bounded;
+
+        return new YearlyByDayOfMonthRecurrence(bounded._startDate, takeCount, _pattern);
     }
 
     /// <inheritdoc />
@@ -147,7 +157,7 @@ public readonly struct YearlyByDayOfMonthRecurrence : IRecurrence<YearlyByDayOfM
     {
         if (_count == 0) return this;
 
-        return New(_startDate, fromDate, toDate, _pattern);
+        return New(_startDate, fromDate, toDate < _stopDate ? toDate : _stopDate, _pattern);
     }
 
     IRecurrence IRecurrence.GetSubRange(int takeCount)

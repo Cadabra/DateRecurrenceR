@@ -27,7 +27,11 @@ jobs:
       run: dotnet restore
     - name: Build
       run: dotnet build --no-restore
-    - name: Test with coverage
+    - name: Test (net8.0)
+      run: dotnet test --no-build --verbosity normal -f net8.0
+    - name: Test (net9.0)
+      run: dotnet test --no-build --verbosity normal -f net9.0
+    - name: Test with coverage (net10.0)
       run: >-
         dotnet test --no-build --verbosity normal -f net10.0
         --settings coverlet.runsettings
@@ -40,8 +44,7 @@ jobs:
       run: |
         reports=$(find ./coverage -name 'coverage.cobertura.xml')
         if [ -z "$reports" ]; then echo "No coverage report found"; exit 1; fi
-        # The test project is multi-targeted, so every target framework produces its own
-        # report; enforce the thresholds on each one instead of an arbitrary first match.
+        # Enforce the thresholds on every report found instead of an arbitrary first match.
         python3 - $reports <<'PY'
         import sys, os, xml.etree.ElementTree as ET
         min_line = float(os.environ["MIN_LINE"])

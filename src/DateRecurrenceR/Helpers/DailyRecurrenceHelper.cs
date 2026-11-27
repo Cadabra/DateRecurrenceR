@@ -12,12 +12,15 @@ internal static class DailyRecurrenceHelper
 
         var intervalCount = (fromDate.DayNumber - beginDate.DayNumber) / interval;
         var dateDayNumber = beginDate.DayNumber + intervalCount * interval;
-        if (dateDayNumber < fromDate.DayNumber) dateDayNumber += interval;
-
-        if (dateDayNumber > DateOnly.MaxValue.DayNumber)
+        if (dateDayNumber < fromDate.DayNumber)
         {
-            startDate = default;
-            return false;
+            if (interval > DateOnly.MaxValue.DayNumber - dateDayNumber)
+            {
+                startDate = default;
+                return false;
+            }
+
+            dateDayNumber += interval;
         }
 
         startDate = DateOnly.FromDayNumber(dateDayNumber);
@@ -26,6 +29,8 @@ internal static class DailyRecurrenceHelper
 
     public static int GetCount(DateOnly startDate, DateOnly endDate, int interval)
     {
+        if (endDate < startDate) return 0;
+
         var intervalCount = (endDate.DayNumber - startDate.DayNumber) / interval;
 
         return intervalCount + 1;

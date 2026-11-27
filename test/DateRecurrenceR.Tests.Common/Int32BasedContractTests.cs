@@ -97,4 +97,18 @@ public abstract class Int32BasedContractTests<T> where T : struct, IInt32Based<T
     {
         Create(MaxAllowed).ToString().Should().Be(MaxAllowed.ToString(CultureInfo.InvariantCulture));
     }
+
+    /// <summary>
+    /// Regression: <c>default(T)</c> bypasses the constructor and held the raw value 0, which is
+    /// outside the valid range of <see cref="DayOfMonth"/>, <see cref="MonthOfYear"/> and <see cref="DayOfYear"/>.
+    /// </summary>
+    [Fact]
+    public void Default_instance_equals_MinValue()
+    {
+        T value = default;
+
+        value.Should().Be(T.MinValue);
+        ToInt32(value).Should().Be(MinAllowed);
+        value.ToString().Should().Be(MinAllowed.ToString(CultureInfo.InvariantCulture));
+    }
 }

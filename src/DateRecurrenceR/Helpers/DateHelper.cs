@@ -31,10 +31,10 @@ internal static class DateHelper
     {
         Debug.Assert(fromDay >= startDay);
 
-        var daysInInterval = DaysInWeek * interval;
+        var daysInInterval = (long)DaysInWeek * interval;
         var daysDif = fromDay - startDay;
 
-        var modDif = daysDif / daysInInterval * daysInInterval;
+        var modDif = (int)(daysDif / daysInInterval * daysInInterval);
 
         if (daysDif <= modDif) return modDif;
 

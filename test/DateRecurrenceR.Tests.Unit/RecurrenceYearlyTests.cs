@@ -468,4 +468,31 @@ public sealed class RecurrenceYearlyTests
         byTo.Select(d => d.Year).Should().Equal(2022, 2023, 2024, 2025);
         byEnd.Should().Equal(byTo);
     }
+
+    /// <summary>
+    /// Regression: an end date before the first occurrence stepped back to year 0
+    /// and threw <see cref="ArgumentOutOfRangeException"/> instead of yielding nothing.
+    /// </summary>
+    [Fact]
+    public void Yearly_ByDates_returns_empty_when_endDate_is_before_the_first_occurrence_near_MinValue()
+    {
+        var dates = Collect(Recurrence.Yearly(
+            DateOnly.MinValue, new DateOnly(1, 1, 10), new DayOfYear(15), new Interval(1)));
+
+        dates.Should().BeEmpty();
+    }
+
+    /// <summary>The largest interval yields the first occurrence only and nothing after it.</summary>
+    [Fact]
+    public void Yearly_with_the_largest_interval_yields_only_the_first_date()
+    {
+        var begin = new DateOnly(2024, 1, 1);
+
+        var fromBegin = Collect(Recurrence.Yearly(begin, 3, new DayOfYear(1), Interval.MaxValue));
+        var fromLater = Collect(Recurrence.Yearly(
+            begin, new DateOnly(2025, 6, 1), 3, new DayOfYear(1), Interval.MaxValue));
+
+        fromBegin.Should().Equal(begin);
+        fromLater.Should().BeEmpty();
+    }
 }

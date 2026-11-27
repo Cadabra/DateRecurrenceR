@@ -60,6 +60,8 @@ internal static class YearlyRecurrenceHelper
         int interval,
         DateOnly endDate)
     {
+        if (endDate < startDate) return (startDate, 0);
+
         var yearsDiff = endDate.Year - startDate.Year;
         var actualCount = yearsDiff / interval + 1;
         var stopDateYear = startDate.Year + (actualCount - 1) * interval;
@@ -68,6 +70,8 @@ internal static class YearlyRecurrenceHelper
         if (stopDate > endDate)
         {
             actualCount--;
+            if (actualCount < 1) return (startDate, 0);
+
             stopDateYear -= interval;
             stopDate = resolver.GetDate(stopDateYear);
         }

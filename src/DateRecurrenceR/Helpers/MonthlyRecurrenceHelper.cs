@@ -67,6 +67,8 @@ internal static class MonthlyRecurrenceHelper
         int interval,
         DateOnly endDate)
     {
+        if (endDate < startDate) return (startDate, 0);
+
         var startMonthNumber = MonthsInYear * (startDate.Year - 1) + startDate.Month;
         var endMonthNumber = MonthsInYear * (endDate.Year - 1) + endDate.Month;
         var count = (endMonthNumber - startMonthNumber) / interval + 1;
@@ -80,6 +82,8 @@ internal static class MonthlyRecurrenceHelper
         if (actualDate > endDate)
         {
             count--;
+            if (count < 1) return (startDate, 0);
+
             actualEndMonthNumber -= interval;
             endYear = (actualEndMonthNumber - 1) / MonthsInYear + 1;
             endMonth = (actualEndMonthNumber - 1) % MonthsInYear + 1;

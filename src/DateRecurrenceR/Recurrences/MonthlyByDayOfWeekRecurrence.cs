@@ -103,6 +103,13 @@ public readonly struct MonthlyByDayOfWeekRecurrence : IRecurrence<MonthlyByDayOf
             MonthlyDateResolver.ByDayOfWeek(_pattern.DayOfWeek, _pattern.IndexOfDay),
             _pattern.Interval,
             endDate);
+
+        if (_count < 1)
+        {
+            _startDate = DateOnly.MaxValue;
+            _stopDate = DateOnly.MinValue;
+            _count = 0;
+        }
     }
 
     /// <inheritdoc />
@@ -137,7 +144,7 @@ public readonly struct MonthlyByDayOfWeekRecurrence : IRecurrence<MonthlyByDayOf
     {
         if (_count == 0) return this;
 
-        return new MonthlyByDayOfWeekRecurrence(_startDate, takeCount, _pattern);
+        return new MonthlyByDayOfWeekRecurrence(_startDate, Math.Min(takeCount, _count), _pattern);
     }
 
     /// <inheritdoc />
@@ -145,7 +152,10 @@ public readonly struct MonthlyByDayOfWeekRecurrence : IRecurrence<MonthlyByDayOf
     {
         if (_count == 0) return this;
 
-        return New(_startDate, fromDate, takeCount, _pattern);
+        var bounded = New(_startDate, fromDate, _stopDate, _pattern);
+        if (takeCount >= bounded._count) return bounded;
+
+        return new MonthlyByDayOfWeekRecurrence(bounded._startDate, takeCount, _pattern);
     }
 
     /// <inheritdoc />
@@ -153,7 +163,7 @@ public readonly struct MonthlyByDayOfWeekRecurrence : IRecurrence<MonthlyByDayOf
     {
         if (_count == 0) return this;
 
-        return New(_startDate, fromDate, toDate, _pattern);
+        return New(_startDate, fromDate, toDate < _stopDate ? toDate : _stopDate, _pattern);
     }
 
     IRecurrence IRecurrence.GetSubRange(int takeCount)
