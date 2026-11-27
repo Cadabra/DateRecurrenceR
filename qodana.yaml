@@ -11,5 +11,13 @@ profile:
   name: qodana.recommended
 include:
   - name: CheckDependencyLicenses
+exclude:
+  # Only the library project is analyzed, so its public API has no callers in scope and
+  # every public member is reported as unused or as "can be made private".
+  # The local (private-member) variants of these inspections stay enabled.
+  - name: UnusedMember.Global
+  - name: UnusedType.Global
+  - name: UnusedMemberInSuper.Global
+  - name: MemberCanBePrivate.Global
 dotnet:
   project: src/DateRecurrenceR/DateRecurrenceR.csproj

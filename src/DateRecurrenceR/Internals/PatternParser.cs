@@ -5,6 +5,8 @@ namespace DateRecurrenceR.Internals;
 /// from the compact string format without per-pattern plumbing.
 /// </summary>
 /// <typeparam name="TSelf">The pattern type itself.</typeparam>
+// TSelf is constrained to struct, and variance does not apply to value types.
+// ReSharper disable once TypeParameterCanBeVariant
 internal interface IPatternParsable<TSelf> where TSelf : struct, IPatternParsable<TSelf>
 {
     /// <summary>Gets the <see cref="PatternKind"/> this pattern type accepts.</summary>

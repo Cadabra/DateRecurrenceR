@@ -41,17 +41,17 @@ internal readonly struct YearlyDateResolver
 
     public static YearlyDateResolver ByDayOfYear(int dayOfYear)
     {
-        return new YearlyDateResolver(Mode.ByDayOfYear, dayOfYear, default, default, default, default);
+        return new YearlyDateResolver(Mode.ByDayOfYear, dayOfYear, 0, 0, default, default);
     }
 
     public static YearlyDateResolver ByDayOfMonth(int month, int dayOfMonth)
     {
-        return new YearlyDateResolver(Mode.ByDayOfMonth, default, month, dayOfMonth, default, default);
+        return new YearlyDateResolver(Mode.ByDayOfMonth, 0, month, dayOfMonth, default, default);
     }
 
     public static YearlyDateResolver ByDayOfWeek(int month, DayOfWeek dayOfWeek, IndexOfDay indexOfDay)
     {
-        return new YearlyDateResolver(Mode.ByDayOfWeek, default, month, default, dayOfWeek, indexOfDay);
+        return new YearlyDateResolver(Mode.ByDayOfWeek, 0, month, 0, dayOfWeek, indexOfDay);
     }
 
     public DateOnly GetDate(int year)
