@@ -4,6 +4,9 @@
 
 version: "1.0"
 linter: qodana-cdnet
+# The qodana-cdnet image ships only the .NET 8, 9 and 10 SDKs, but the project also targets
+# net11.0, so install the .NET 11 SDK into the container before the analysis starts.
+bootstrap: curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 11.0 --install-dir /usr/share/dotnet
 profile:
   name: qodana.recommended
 include:
