@@ -23,7 +23,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          # The docs app targets net10.0, but the referenced library also targets net11.0,
+          # so restore needs an SDK that knows about .NET 11.
+          dotnet-version: '11.0.x'
 
       - name: Publish Blazor WASM
         run: dotnet publish docs/site/DateRecurrenceR.Docs.csproj -c Release -o output
