@@ -25,11 +25,11 @@ else
     {
         <div class="truncation-warning">
             <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Small" />
-            Showing first 500 of @Result.TotalCount+ results.
+            Showing first @Result.ListedCount of @Result.TotalCount results.
         </div>
     }
 
-    @if (Result.Dates.Count == 0)
+    @if (Result.TotalCount == 0)
     {
         <div class="result-empty">
             <div class="result-empty-text">No dates found for the given parameters.</div>
@@ -46,7 +46,7 @@ else
                                 <th class="date-index">#</th>
                                 <th>date</th>
                                 <th>day_of_week</th>
-                                @if (Result.DateSources != null)
+                                @if (Result.HasSources)
                                 {
                                     <th class="date-sources">patterns</th>
                                 }
@@ -55,7 +55,7 @@ else
                         <tbody>
                             @{
                                 int startIndex = (_page - 1) * PageSize;
-                                var pageItems = Result.Dates.Skip(startIndex).Take(PageSize).ToList();
+                                var pageItems = Result.GetPage(startIndex, PageSize);
                             }
                             @foreach (var (date, localIdx) in pageItems.Select((d, i) => (d, i)))
                             {
@@ -64,10 +64,10 @@ else
                                     <td class="date-index">@((startIndex + localIdx + 1).ToString("000"))</td>
                                     <td class="date-value">@date.ToString("yyyy-MM-dd")</td>
                                     <td class="date-dow">@date.DayOfWeek.ToString().ToLowerInvariant()</td>
-                                    @if (Result.DateSources != null && Result.DateSources.TryGetValue(date, out var sources))
+                                    @if (Result.HasSources)
                                     {
                                         <td class="date-sources">
-                                            @foreach (var src in sources)
+                                            @foreach (var src in Result.GetSources(date))
                                             {
                                                 <span class="pattern-dot pattern-dot-@src" title="pattern @(src + 1)"></span>
                                             }
@@ -82,14 +82,14 @@ else
                 @if (_totalPages > 1)
                 {
                     <div class="pagination-row">
-                        <span>Page @_page of @_totalPages (@Result.Dates.Count dates)</span>
+                        <span>Page @_page of @_totalPages (@Result.ListedCount dates)</span>
                         <MudPagination Count="@_totalPages" Selected="@_page" SelectedChanged="@(p => _page = p)" Size="Size.Small" />
                     </div>
                 }
             </div>
 
             <div class="result-calendar">
-                <CalendarGrid Dates="@Result.Dates" DateSources="@Result.DateSources" SelectedDate="@_selectedDate" />
+                <CalendarGrid Result="@Result" SelectedDate="@_selectedDate" />
             </div>
         </div>
 
@@ -108,7 +108,7 @@ else
     private const int PageSize = 50;
     private int _page = 1;
     private DateOnly? _selectedDate;
-    private int _totalPages => Result == null ? 1 : (int)Math.Ceiling(Result.Dates.Count / (double)PageSize);
+    private int _totalPages => Result == null ? 1 : (int)Math.Ceiling(Result.ListedCount / (double)PageSize);
 
     protected override void OnParametersSet()
     {

@@ -42,16 +42,15 @@
 </div>
 
 @code {
-    [Parameter] public IReadOnlyCollection<DateOnly> Dates { get; set; } = Array.Empty<DateOnly>();
-    [Parameter] public Dictionary<DateOnly, List<int>>? DateSources { get; set; }
+    /// <summary>The series to highlight. Each day cell asks it whether the day is an occurrence.</summary>
+    [Parameter] public RecurrenceResult? Result { get; set; }
     [Parameter] public DateOnly? SelectedDate { get; set; }
 
     private static readonly string[] _dayNames = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
     private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
     private DateOnly _current;
     private List<DateOnly?> _cells = new();
-    private HashSet<DateOnly> _dateSet = new();
-    private IReadOnlyCollection<DateOnly> _prevDates = Array.Empty<DateOnly>();
+    private RecurrenceResult? _prevResult;
     private DateOnly? _prevSelectedDate;
 
     protected override void OnInitialized()
@@ -62,28 +61,22 @@
 
     protected override void OnParametersSet()
     {
-        _dateSet = new HashSet<DateOnly>(Dates);
-
-        bool datesChanged = !ReferenceEquals(Dates, _prevDates);
+        bool resultChanged = !ReferenceEquals(Result, _prevResult);
         bool selectedChanged = SelectedDate != _prevSelectedDate;
-        _prevDates = Dates;
+        _prevResult = Result;
         _prevSelectedDate = SelectedDate;
 
         if (selectedChanged && SelectedDate.HasValue)
             _current = new DateOnly(SelectedDate.Value.Year, SelectedDate.Value.Month, 1);
-        else if (datesChanged && Dates.Count > 0)
-        {
-            var first = Dates.Min();
+        else if (resultChanged && Result?.FirstDate is { } first)
             _current = new DateOnly(first.Year, first.Month, 1);
-        }
 
         BuildCalendar();
     }
 
-    private List<int>? GetSources(DateOnly date)
+    private IReadOnlyList<int>? GetSources(DateOnly date)
     {
-        if (DateSources != null && DateSources.TryGetValue(date, out var s)) return s;
-        return null;
+        return Result is { HasSources: true } ? Result.GetSources(date) : null;
     }
 
     private void PrevMonth()
@@ -115,11 +108,11 @@
             _cells.Add(null);
     }
 
-    private string GetCellClass(DateOnly? cell, List<int>? sources)
+    private string GetCellClass(DateOnly? cell, IReadOnlyList<int>? sources)
     {
         if (!cell.HasValue) return "other-month";
         var classes = new List<string>();
-        if (_dateSet.Contains(cell.Value))
+        if (Result != null && Result.Contains(cell.Value))
         {
             if (sources != null && sources.Count == 1)
                 classes.Add($"pattern-bg-{sources[0]}");
