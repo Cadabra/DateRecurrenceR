@@ -45,7 +45,7 @@ jobs:
       with:
           subject-path: '${{ github.workspace }}/package'
     - name: Push to github
-      run: dotnet nuget push ./package/*.nupkg --source https://nuget.pkg.github.com/cadabra/index.json --api-key ${{ secrets.RECURRENCE_API_KEY }}
+      run: dotnet nuget push ./package/*.nupkg --source https://nuget.pkg.github.com/cadabra/index.json --api-key ${{ secrets.GITHUB_TOKEN }} --skip-duplicate
     # Trusted Publishing: exchange the GitHub OIDC token for a NuGet API key that is valid for one hour.
     # Requires a Trusted Publishing policy on nuget.org for this repository and workflow file.
     - name: NuGet login (OIDC)
