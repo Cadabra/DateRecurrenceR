@@ -7,6 +7,14 @@ public enum MonthlySubMode { ByDayOfMonth, ByDayOfWeek }
 
 public class UnionPatternSlot
 {
+    // Weekly: the selected days. Index 0 is Sunday, as in DayOfWeek.
+    private WeekDaysArray _days;
+
+    public UnionPatternSlot()
+    {
+        _days[(int)DayOfWeek.Monday] = true;
+    }
+
     public PatternType PatternType { get; set; } = PatternType.Daily;
 
     // Common
@@ -15,14 +23,12 @@ public class UnionPatternSlot
     public int Interval { get; set; } = 1;
 
     // Weekly
-    public bool Mon { get; set; } = true;
-    public bool Tue { get; set; }
-    public bool Wed { get; set; }
-    public bool Thu { get; set; }
-    public bool Fri { get; set; }
-    public bool Sat { get; set; }
-    public bool Sun { get; set; }
+    public WeekDays WeekDays => new(_days);
     public DayOfWeek FirstDayOfWeek { get; set; } = DayOfWeek.Monday;
+
+    public bool IsSelected(DayOfWeek day) => _days[(int)day];
+
+    public void SetSelected(DayOfWeek day, bool selected) => _days[(int)day] = selected;
 
     // Monthly
     public MonthlySubMode MonthlySubMode { get; set; } = MonthlySubMode.ByDayOfMonth;

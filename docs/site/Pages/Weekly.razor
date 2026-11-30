@@ -39,10 +39,10 @@
                 {
                     var captured = prop;
                     <MudChip T="string"
-                             Color="@(_weekDayValues[captured] ? Color.Primary : Color.Default)"
-                             Variant="@(_weekDayValues[captured] ? Variant.Filled : Variant.Outlined)"
+                             Color="@(_days[(int)captured] ? Color.Primary : Color.Default)"
+                             Variant="@(_days[(int)captured] ? Variant.Filled : Variant.Outlined)"
                              Size="Size.Small"
-                             OnClick="@(() => _weekDayValues[captured] = !_weekDayValues[captured])">
+                             OnClick="@(() => _days[(int)captured] = !_days[(int)captured])">
                         @label
                     </MudChip>
                 }
@@ -97,16 +97,15 @@
         ("Sun", DayOfWeek.Sunday),
     };
 
-    private readonly Dictionary<DayOfWeek, bool> _weekDayValues = new()
+    // The selected days. Index 0 is Sunday, as in DayOfWeek. Monday is selected at the start.
+    private WeekDaysArray _days = MondayOnly();
+
+    private static WeekDaysArray MondayOnly()
     {
-        [DayOfWeek.Monday] = true,
-        [DayOfWeek.Tuesday] = false,
-        [DayOfWeek.Wednesday] = false,
-        [DayOfWeek.Thursday] = false,
-        [DayOfWeek.Friday] = false,
-        [DayOfWeek.Saturday] = false,
-        [DayOfWeek.Sunday] = false,
-    };
+        var days = new WeekDaysArray();
+        days[(int)DayOfWeek.Monday] = true;
+        return days;
+    }
 
     private void Generate()
     {
@@ -117,13 +116,7 @@
         {
             _result = Svc.GetWeekly(
                 _beginDate, _endDate, _interval,
-                _weekDayValues[DayOfWeek.Sunday],
-                _weekDayValues[DayOfWeek.Monday],
-                _weekDayValues[DayOfWeek.Tuesday],
-                _weekDayValues[DayOfWeek.Wednesday],
-                _weekDayValues[DayOfWeek.Thursday],
-                _weekDayValues[DayOfWeek.Friday],
-                _weekDayValues[DayOfWeek.Saturday],
+                new WeekDays(_days),
                 _firstDayOfWeek,
                 _subrangeMode, _fromDate, _toDate,
                 _subrangeMode == SubrangeMode.ByCount ? _count : null);
@@ -136,7 +129,7 @@
 
     private bool Validate()
     {
-        if (!_weekDayValues.Values.Any(v => v))
+        if (_days.GetCountOfSelected() == 0)
         {
             _error = "Select at least one weekday.";
             return false;

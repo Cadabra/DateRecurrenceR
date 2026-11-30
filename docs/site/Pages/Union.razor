@@ -57,15 +57,14 @@
                         <div style="margin-top:8px;">
                             <MudText Typo="Typo.caption" Style="color:var(--text-secondary);font-family:'JetBrains Mono',monospace;font-size:11px;">// weekdays</MudText>
                             <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">
-                                @foreach (var (label, getter, setter) in GetWeekDayAccessors(slot))
+                                @foreach (var (label, day) in WeekDayChips)
                                 {
-                                    var isActive = getter();
-                                    var setterCapture = setter;
+                                    var isActive = slot.IsSelected(day);
                                     <MudChip T="string"
                                              Color="@(isActive ? Color.Primary : Color.Default)"
                                              Variant="@(isActive ? Variant.Filled : Variant.Outlined)"
                                              Size="Size.Small"
-                                             OnClick="@(() => setterCapture(!isActive))">
+                                             OnClick="@(() => slot.SetSelected(day, !isActive))">
                                         @label
                                     </MudChip>
                                 }
@@ -196,14 +195,14 @@
 
     private static string MonthName(int month) => new DateTime(2000, month, 1).ToString("MMM");
 
-    private IEnumerable<(string Label, Func<bool> Getter, Action<bool> Setter)> GetWeekDayAccessors(UnionPatternSlot slot)
+    private static readonly (string Label, DayOfWeek Day)[] WeekDayChips =
     {
-        yield return ("Mon", () => slot.Mon, v => slot.Mon = v);
-        yield return ("Tue", () => slot.Tue, v => slot.Tue = v);
-        yield return ("Wed", () => slot.Wed, v => slot.Wed = v);
-        yield return ("Thu", () => slot.Thu, v => slot.Thu = v);
-        yield return ("Fri", () => slot.Fri, v => slot.Fri = v);
-        yield return ("Sat", () => slot.Sat, v => slot.Sat = v);
-        yield return ("Sun", () => slot.Sun, v => slot.Sun = v);
-    }
+        ("Mon", DayOfWeek.Monday),
+        ("Tue", DayOfWeek.Tuesday),
+        ("Wed", DayOfWeek.Wednesday),
+        ("Thu", DayOfWeek.Thursday),
+        ("Fri", DayOfWeek.Friday),
+        ("Sat", DayOfWeek.Saturday),
+        ("Sun", DayOfWeek.Sunday),
+    };
 }

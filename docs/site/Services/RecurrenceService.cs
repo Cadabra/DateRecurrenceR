@@ -1,12 +1,14 @@
 using DateRecurrenceR.Core;
 using DateRecurrenceR.Docs.Models;
+using DateRecurrenceR.Recurrences;
 using System.Text;
 
 namespace DateRecurrenceR.Docs.Services;
 
 public class RecurrenceService
 {
-    private const int MaxResults = 500;
+    // A union has no calculated count or random access, so its date list is capped.
+    private const int MaxUnionResults = 500;
 
     // ─────────────────────────────────────────────
     // Daily
@@ -21,23 +23,9 @@ public class RecurrenceService
         DateOnly? toDate = null,
         int? count = null)
     {
-        var iv = new Interval(interval);
-        IEnumerator<DateOnly> enumerator;
-
-        switch (subrangeMode)
-        {
-            case SubrangeMode.ByDates:
-                enumerator = Recurrence.Daily(beginDate, endDate, fromDate!.Value, toDate!.Value, iv);
-                break;
-            case SubrangeMode.ByCount:
-                enumerator = fromDate.HasValue
-                    ? Recurrence.Daily(beginDate, fromDate.Value, count!.Value, iv)
-                    : Recurrence.Daily(beginDate, count!.Value, iv);
-                break;
-            default:
-                enumerator = Recurrence.Daily(beginDate, endDate, iv);
-                break;
-        }
+        var pattern = new DailyPattern(new Interval(interval));
+        var recurrence = Build(range => DailyRecurrence.New(range, pattern),
+            subrangeMode, beginDate, endDate, fromDate, toDate, count);
 
         var snippet = BuildDailySnippet(beginDate, endDate, interval, subrangeMode, fromDate, toDate, count);
         var patternSnippet = BuildPatternSnippet(
@@ -48,7 +36,7 @@ public class RecurrenceService
                 sb.AppendLine($"var interval  = new Interval({interval});");
             },
             subrangeMode, beginDate, endDate, fromDate, toDate, count);
-        return Enumerate(enumerator, snippet, patternSnippet);
+        return RecurrenceResult.ForRecurrence(recurrence, snippet, patternSnippet);
     }
 
     private static string BuildDailySnippet(
@@ -102,33 +90,18 @@ public class RecurrenceService
         DateOnly beginDate,
         DateOnly endDate,
         int interval,
-        bool sun, bool mon, bool tue, bool wed, bool thu, bool fri, bool sat,
+        WeekDays weekDays,
         DayOfWeek firstDayOfWeek,
         SubrangeMode subrangeMode,
         DateOnly? fromDate = null,
         DateOnly? toDate = null,
         int? count = null)
     {
-        var iv = new Interval(interval);
-        var weekDays = new WeekDays(sun, mon, tue, wed, thu, fri, sat);
-        IEnumerator<DateOnly> enumerator;
+        var pattern = new WeeklyByWeekDaysPattern(new Interval(interval), weekDays, firstDayOfWeek);
+        var recurrence = Build(range => WeeklyByWeekDaysRecurrence.New(range, pattern),
+            subrangeMode, beginDate, endDate, fromDate, toDate, count);
 
-        switch (subrangeMode)
-        {
-            case SubrangeMode.ByDates:
-                enumerator = Recurrence.Weekly(beginDate, endDate, fromDate!.Value, toDate!.Value, weekDays, firstDayOfWeek, iv);
-                break;
-            case SubrangeMode.ByCount:
-                enumerator = fromDate.HasValue
-                    ? Recurrence.Weekly(beginDate, fromDate.Value, count!.Value, weekDays, firstDayOfWeek, iv)
-                    : Recurrence.Weekly(beginDate, count!.Value, weekDays, firstDayOfWeek, iv);
-                break;
-            default:
-                enumerator = Recurrence.Weekly(beginDate, endDate, weekDays, firstDayOfWeek, iv);
-                break;
-        }
-
-        var snippet = BuildWeeklySnippet(beginDate, endDate, interval, sun, mon, tue, wed, thu, fri, sat,
+        var snippet = BuildWeeklySnippet(beginDate, endDate, interval, weekDays,
             firstDayOfWeek, subrangeMode, fromDate, toDate, count);
         var patternSnippet = BuildPatternSnippet(
             "WeeklyByWeekDaysRecurrence", "new WeeklyByWeekDaysPattern(interval, weekDays, firstDayOfWeek)",
@@ -136,16 +109,16 @@ public class RecurrenceService
             {
                 sb.AppendLine($"var beginDate      = {Date(beginDate)};");
                 sb.AppendLine($"var interval       = new Interval({interval});");
-                sb.AppendLine($"var weekDays       = new WeekDays({sun.ToString().ToLower()}, {mon.ToString().ToLower()}, {tue.ToString().ToLower()}, {wed.ToString().ToLower()}, {thu.ToString().ToLower()}, {fri.ToString().ToLower()}, {sat.ToString().ToLower()});");
+                sb.AppendLine($"var weekDays       = {WeekDaysExpr(weekDays)};");
                 sb.AppendLine($"var firstDayOfWeek = DayOfWeek.{firstDayOfWeek};");
             },
             subrangeMode, beginDate, endDate, fromDate, toDate, count);
-        return Enumerate(enumerator, snippet, patternSnippet);
+        return RecurrenceResult.ForRecurrence(recurrence, snippet, patternSnippet);
     }
 
     private static string BuildWeeklySnippet(
         DateOnly beginDate, DateOnly endDate, int interval,
-        bool sun, bool mon, bool tue, bool wed, bool thu, bool fri, bool sat,
+        WeekDays weekDays,
         DayOfWeek firstDayOfWeek, SubrangeMode mode,
         DateOnly? fromDate, DateOnly? toDate, int? count)
     {
@@ -154,7 +127,7 @@ public class RecurrenceService
         sb.AppendLine();
         sb.AppendLine($"var beginDate     = new DateOnly({beginDate.Year}, {beginDate.Month}, {beginDate.Day});");
         sb.AppendLine($"var interval      = new Interval({interval});");
-        sb.AppendLine($"var weekDays      = new WeekDays({sun.ToString().ToLower()}, {mon.ToString().ToLower()}, {tue.ToString().ToLower()}, {wed.ToString().ToLower()}, {thu.ToString().ToLower()}, {fri.ToString().ToLower()}, {sat.ToString().ToLower()});");
+        sb.AppendLine($"var weekDays      = {WeekDaysExpr(weekDays)};");
         sb.AppendLine($"var firstDayOfWeek = DayOfWeek.{firstDayOfWeek};");
 
         switch (mode)
@@ -204,24 +177,9 @@ public class RecurrenceService
         DateOnly? toDate = null,
         int? count = null)
     {
-        var iv = new Interval(interval);
-        var dom = new DayOfMonth(dayOfMonth);
-        IEnumerator<DateOnly> enumerator;
-
-        switch (subrangeMode)
-        {
-            case SubrangeMode.ByDates:
-                enumerator = Recurrence.Monthly(beginDate, endDate, fromDate!.Value, toDate!.Value, dom, iv);
-                break;
-            case SubrangeMode.ByCount:
-                enumerator = fromDate.HasValue
-                    ? Recurrence.Monthly(beginDate, fromDate.Value, count!.Value, dom, iv)
-                    : Recurrence.Monthly(beginDate, count!.Value, dom, iv);
-                break;
-            default:
-                enumerator = Recurrence.Monthly(beginDate, endDate, dom, iv);
-                break;
-        }
+        var pattern = new MonthlyByDayOfMonthPattern(new Interval(interval), new DayOfMonth(dayOfMonth));
+        var recurrence = Build(range => MonthlyByDayOfMonthRecurrence.New(range, pattern),
+            subrangeMode, beginDate, endDate, fromDate, toDate, count);
 
         var snippet = BuildMonthlyDomSnippet(beginDate, endDate, interval, dayOfMonth, subrangeMode, fromDate, toDate, count);
         var patternSnippet = BuildPatternSnippet(
@@ -233,7 +191,7 @@ public class RecurrenceService
                 sb.AppendLine($"var dayOfMonth = new DayOfMonth({dayOfMonth});");
             },
             subrangeMode, beginDate, endDate, fromDate, toDate, count);
-        return Enumerate(enumerator, snippet, patternSnippet);
+        return RecurrenceResult.ForRecurrence(recurrence, snippet, patternSnippet);
     }
 
     private static string BuildMonthlyDomSnippet(
@@ -295,23 +253,9 @@ public class RecurrenceService
         DateOnly? toDate = null,
         int? count = null)
     {
-        var iv = new Interval(interval);
-        IEnumerator<DateOnly> enumerator;
-
-        switch (subrangeMode)
-        {
-            case SubrangeMode.ByDates:
-                enumerator = Recurrence.Monthly(beginDate, endDate, fromDate!.Value, toDate!.Value, dayOfWeek, indexOfDay, iv);
-                break;
-            case SubrangeMode.ByCount:
-                enumerator = fromDate.HasValue
-                    ? Recurrence.Monthly(beginDate, fromDate.Value, count!.Value, dayOfWeek, indexOfDay, iv)
-                    : Recurrence.Monthly(beginDate, count!.Value, dayOfWeek, indexOfDay, iv);
-                break;
-            default:
-                enumerator = Recurrence.Monthly(beginDate, endDate, dayOfWeek, indexOfDay, iv);
-                break;
-        }
+        var pattern = new MonthlyByDayOfWeekPattern(new Interval(interval), dayOfWeek, indexOfDay);
+        var recurrence = Build(range => MonthlyByDayOfWeekRecurrence.New(range, pattern),
+            subrangeMode, beginDate, endDate, fromDate, toDate, count);
 
         var snippet = BuildMonthlyDowSnippet(beginDate, endDate, interval, dayOfWeek, indexOfDay, subrangeMode, fromDate, toDate, count);
         var patternSnippet = BuildPatternSnippet(
@@ -324,7 +268,7 @@ public class RecurrenceService
                 sb.AppendLine($"var indexOfDay = IndexOfDay.{indexOfDay};");
             },
             subrangeMode, beginDate, endDate, fromDate, toDate, count);
-        return Enumerate(enumerator, snippet, patternSnippet);
+        return RecurrenceResult.ForRecurrence(recurrence, snippet, patternSnippet);
     }
 
     private static string BuildMonthlyDowSnippet(
@@ -388,25 +332,10 @@ public class RecurrenceService
         DateOnly? toDate = null,
         int? count = null)
     {
-        var iv = new Interval(interval);
-        var dom = new DayOfMonth(dayOfMonth);
-        var moy = new MonthOfYear(monthOfYear);
-        IEnumerator<DateOnly> enumerator;
-
-        switch (subrangeMode)
-        {
-            case SubrangeMode.ByDates:
-                enumerator = Recurrence.Yearly(beginDate, endDate, fromDate!.Value, toDate!.Value, dom, moy, iv);
-                break;
-            case SubrangeMode.ByCount:
-                enumerator = fromDate.HasValue
-                    ? Recurrence.Yearly(beginDate, fromDate.Value, count!.Value, dom, moy, iv)
-                    : Recurrence.Yearly(beginDate, count!.Value, dom, moy, iv);
-                break;
-            default:
-                enumerator = Recurrence.Yearly(beginDate, endDate, dom, moy, iv);
-                break;
-        }
+        var pattern = new YearlyByDayOfMonthPattern(
+            new Interval(interval), new DayOfMonth(dayOfMonth), new MonthOfYear(monthOfYear));
+        var recurrence = Build(range => YearlyByDayOfMonthRecurrence.New(range, pattern),
+            subrangeMode, beginDate, endDate, fromDate, toDate, count);
 
         var snippet = BuildYearlyDayMonthSnippet(beginDate, endDate, interval, dayOfMonth, monthOfYear, subrangeMode, fromDate, toDate, count);
         var patternSnippet = BuildPatternSnippet(
@@ -419,7 +348,7 @@ public class RecurrenceService
                 sb.AppendLine($"var monthOfYear = new MonthOfYear({monthOfYear});");
             },
             subrangeMode, beginDate, endDate, fromDate, toDate, count);
-        return Enumerate(enumerator, snippet, patternSnippet);
+        return RecurrenceResult.ForRecurrence(recurrence, snippet, patternSnippet);
     }
 
     private static string BuildYearlyDayMonthSnippet(
@@ -484,24 +413,10 @@ public class RecurrenceService
         DateOnly? toDate = null,
         int? count = null)
     {
-        var iv = new Interval(interval);
-        var moy = new MonthOfYear(monthOfYear);
-        IEnumerator<DateOnly> enumerator;
-
-        switch (subrangeMode)
-        {
-            case SubrangeMode.ByDates:
-                enumerator = Recurrence.Yearly(beginDate, endDate, fromDate!.Value, toDate!.Value, dayOfWeek, indexOfDay, moy, iv);
-                break;
-            case SubrangeMode.ByCount:
-                enumerator = fromDate.HasValue
-                    ? Recurrence.Yearly(beginDate, fromDate.Value, count!.Value, dayOfWeek, indexOfDay, moy, iv)
-                    : Recurrence.Yearly(beginDate, count!.Value, dayOfWeek, indexOfDay, moy, iv);
-                break;
-            default:
-                enumerator = Recurrence.Yearly(beginDate, endDate, dayOfWeek, indexOfDay, moy, iv);
-                break;
-        }
+        var pattern = new YearlyByDayOfWeekPattern(
+            new Interval(interval), dayOfWeek, indexOfDay, new MonthOfYear(monthOfYear));
+        var recurrence = Build(range => YearlyByDayOfWeekRecurrence.New(range, pattern),
+            subrangeMode, beginDate, endDate, fromDate, toDate, count);
 
         var snippet = BuildYearlyDowSnippet(beginDate, endDate, interval, dayOfWeek, indexOfDay, monthOfYear, subrangeMode, fromDate, toDate, count);
         var patternSnippet = BuildPatternSnippet(
@@ -515,7 +430,7 @@ public class RecurrenceService
                 sb.AppendLine($"var monthOfYear = new MonthOfYear({monthOfYear});");
             },
             subrangeMode, beginDate, endDate, fromDate, toDate, count);
-        return Enumerate(enumerator, snippet, patternSnippet);
+        return RecurrenceResult.ForRecurrence(recurrence, snippet, patternSnippet);
     }
 
     private static string BuildYearlyDowSnippet(
@@ -579,24 +494,9 @@ public class RecurrenceService
         DateOnly? toDate = null,
         int? count = null)
     {
-        var iv = new Interval(interval);
-        var doy = new DayOfYear(dayOfYear);
-        IEnumerator<DateOnly> enumerator;
-
-        switch (subrangeMode)
-        {
-            case SubrangeMode.ByDates:
-                enumerator = Recurrence.Yearly(beginDate, endDate, fromDate!.Value, toDate!.Value, doy, iv);
-                break;
-            case SubrangeMode.ByCount:
-                enumerator = fromDate.HasValue
-                    ? Recurrence.Yearly(beginDate, fromDate.Value, count!.Value, doy, iv)
-                    : Recurrence.Yearly(beginDate, count!.Value, doy, iv);
-                break;
-            default:
-                enumerator = Recurrence.Yearly(beginDate, endDate, doy, iv);
-                break;
-        }
+        var pattern = new YearlyByDayOfYearPattern(new Interval(interval), new DayOfYear(dayOfYear));
+        var recurrence = Build(range => YearlyByDayOfYearRecurrence.New(range, pattern),
+            subrangeMode, beginDate, endDate, fromDate, toDate, count);
 
         var snippet = BuildYearlyDoySnippet(beginDate, endDate, interval, dayOfYear, subrangeMode, fromDate, toDate, count);
         var patternSnippet = BuildPatternSnippet(
@@ -608,7 +508,7 @@ public class RecurrenceService
                 sb.AppendLine($"var dayOfYear = new DayOfYear({dayOfYear});");
             },
             subrangeMode, beginDate, endDate, fromDate, toDate, count);
-        return Enumerate(enumerator, snippet, patternSnippet);
+        return RecurrenceResult.ForRecurrence(recurrence, snippet, patternSnippet);
     }
 
     private static string BuildYearlyDoySnippet(
@@ -661,55 +561,50 @@ public class RecurrenceService
 
     public RecurrenceResult GetUnion(List<UnionPatternSlot> slots)
     {
-        var dateSources = new Dictionary<DateOnly, List<int>>();
-
-        for (int i = 0; i < slots.Count; i++)
+        // One recurrence per slot. They answer "which patterns produce this date?" with Contains.
+        var sources = new IRecurrence[slots.Count];
+        var enumerators = new IEnumerator<DateOnly>[slots.Count];
+        for (var i = 0; i < slots.Count; i++)
         {
-            var enumerator = BuildEnumeratorForSlot(slots[i]);
-            try
-            {
-                while (enumerator.MoveNext())
-                {
-                    var date = enumerator.Current;
-                    if (!dateSources.TryGetValue(date, out var list))
-                        dateSources[date] = list = new List<int>();
-                    if (!list.Contains(i))
-                        list.Add(i);
-                }
-            }
-            finally { enumerator.Dispose(); }
+            sources[i] = BuildRecurrenceForSlot(slots[i]);
+            enumerators[i] = sources[i].GetEnumerator();
         }
 
-        var allDates = dateSources.Keys.OrderBy(d => d).ToList();
-        var snippet = BuildUnionSnippet(slots);
-        var patternSnippet = BuildUnionPatternSnippet(slots);
-
-        return new RecurrenceResult
+        // Recurrence.Union merges the slots into one sorted stream without duplicates.
+        var listedDates = new List<DateOnly>();
+        var totalCount = 0;
+        using (var union = Recurrence.Union(enumerators))
         {
-            CSharpSnippet = snippet,
-            PatternSnippet = patternSnippet,
-            TotalCount = allDates.Count,
-            IsTruncated = allDates.Count > MaxResults,
-            Dates = allDates.Take(MaxResults).ToList(),
-            DateSources = dateSources
-        };
+            while (union.MoveNext())
+            {
+                totalCount++;
+                if (totalCount <= MaxUnionResults)
+                    listedDates.Add(union.Current);
+            }
+        }
+
+        return RecurrenceResult.ForUnion(sources, listedDates, totalCount,
+            BuildUnionSnippet(slots), BuildUnionPatternSnippet(slots));
     }
 
-    private IEnumerator<DateOnly> BuildEnumeratorForSlot(UnionPatternSlot slot)
+    private static IRecurrence BuildRecurrenceForSlot(UnionPatternSlot slot)
     {
-        var iv = new Interval(slot.Interval);
+        var range = new DateRange(slot.BeginDate, slot.EndDate);
+        var interval = new Interval(slot.Interval);
 
         return slot.PatternType switch
         {
-            PatternType.Daily => Recurrence.Daily(slot.BeginDate, slot.EndDate, iv),
-            PatternType.Weekly => Recurrence.Weekly(slot.BeginDate, slot.EndDate,
-                new WeekDays(slot.Sun, slot.Mon, slot.Tue, slot.Wed, slot.Thu, slot.Fri, slot.Sat),
-                slot.FirstDayOfWeek, iv),
-            PatternType.Monthly => slot.MonthlySubMode == MonthlySubMode.ByDayOfMonth
-                ? Recurrence.Monthly(slot.BeginDate, slot.EndDate, new DayOfMonth(slot.DayOfMonth), iv)
-                : Recurrence.Monthly(slot.BeginDate, slot.EndDate, slot.DayOfWeek, slot.IndexOfDay, iv),
-            PatternType.Yearly => Recurrence.Yearly(slot.BeginDate, slot.EndDate,
-                new DayOfMonth(slot.DayOfMonth), new MonthOfYear(slot.MonthOfYear), iv),
+            PatternType.Daily => DailyRecurrence.New(range, new DailyPattern(interval)),
+            PatternType.Weekly => WeeklyByWeekDaysRecurrence.New(range,
+                new WeeklyByWeekDaysPattern(interval, slot.WeekDays, slot.FirstDayOfWeek)),
+            PatternType.Monthly when slot.MonthlySubMode == MonthlySubMode.ByDayOfMonth =>
+                MonthlyByDayOfMonthRecurrence.New(range,
+                    new MonthlyByDayOfMonthPattern(interval, new DayOfMonth(slot.DayOfMonth))),
+            PatternType.Monthly => MonthlyByDayOfWeekRecurrence.New(range,
+                new MonthlyByDayOfWeekPattern(interval, slot.DayOfWeek, slot.IndexOfDay)),
+            PatternType.Yearly => YearlyByDayOfMonthRecurrence.New(range,
+                new YearlyByDayOfMonthPattern(interval, new DayOfMonth(slot.DayOfMonth),
+                    new MonthOfYear(slot.MonthOfYear))),
             _ => throw new InvalidOperationException()
         };
     }
@@ -734,7 +629,7 @@ public class RecurrenceService
                     break;
                 case PatternType.Weekly:
                     sb.AppendLine($"Recurrence.Weekly({begin}, {end},");
-                    sb.AppendLine($"    new WeekDays({s.Sun.ToString().ToLower()}, {s.Mon.ToString().ToLower()}, {s.Tue.ToString().ToLower()}, {s.Wed.ToString().ToLower()}, {s.Thu.ToString().ToLower()}, {s.Fri.ToString().ToLower()}, {s.Sat.ToString().ToLower()}),");
+                    sb.AppendLine($"    {WeekDaysExpr(s.WeekDays)},");
                     sb.AppendLine($"    DayOfWeek.{s.FirstDayOfWeek}, new Interval({iv}));");
                     break;
                 case PatternType.Monthly when s.MonthlySubMode == MonthlySubMode.ByDayOfMonth:
@@ -778,7 +673,7 @@ public class RecurrenceService
                 case PatternType.Weekly:
                     sb.AppendLine($"WeeklyByWeekDaysRecurrence.New({range},");
                     sb.AppendLine($"    new WeeklyByWeekDaysPattern(new Interval({iv}),");
-                    sb.AppendLine($"        new WeekDays({s.Sun.ToString().ToLower()}, {s.Mon.ToString().ToLower()}, {s.Tue.ToString().ToLower()}, {s.Wed.ToString().ToLower()}, {s.Thu.ToString().ToLower()}, {s.Fri.ToString().ToLower()}, {s.Sat.ToString().ToLower()}),");
+                    sb.AppendLine($"        {WeekDaysExpr(s.WeekDays)},");
                     sb.AppendLine($"        DayOfWeek.{s.FirstDayOfWeek}));");
                     break;
                 case PatternType.Monthly when s.MonthlySubMode == MonthlySubMode.ByDayOfMonth:
@@ -804,28 +699,31 @@ public class RecurrenceService
     // Helpers
     // ─────────────────────────────────────────────
 
-    private static RecurrenceResult Enumerate(IEnumerator<DateOnly> enumerator, string snippet, string patternSnippet)
+    /// <summary>
+    /// Builds the series for every pattern kind the same way: <paramref name="create"/> makes the
+    /// recurrence for a date range, and the sub-range mode narrows it.
+    /// </summary>
+    private static IRecurrence Build(
+        Func<DateRange, IRecurrence> create, SubrangeMode mode,
+        DateOnly beginDate, DateOnly endDate, DateOnly? fromDate, DateOnly? toDate, int? count)
     {
-        var result = new RecurrenceResult { CSharpSnippet = snippet, PatternSnippet = patternSnippet };
-        int totalCount = 0;
-
-        try
+        return mode switch
         {
-            while (enumerator.MoveNext())
-            {
-                totalCount++;
-                if (totalCount <= MaxResults)
-                    result.Dates.Add(enumerator.Current);
-            }
-        }
-        finally
-        {
-            enumerator.Dispose();
-        }
+            SubrangeMode.ByDates => create(new DateRange(beginDate, endDate))
+                .GetSubRange(fromDate!.Value, toDate!.Value),
+            SubrangeMode.ByCount when fromDate.HasValue => create(new DateRange(beginDate))
+                .GetSubRange(fromDate.Value, count!.Value),
+            SubrangeMode.ByCount => create(new DateRange(beginDate, count!.Value)),
+            _ => create(new DateRange(beginDate, endDate))
+        };
+    }
 
-        result.TotalCount = totalCount;
-        result.IsTruncated = totalCount > MaxResults;
-        return result;
+    /// <summary>The C# expression that creates the same <see cref="WeekDays"/>, for the snippets.</summary>
+    private static string WeekDaysExpr(WeekDays weekDays)
+    {
+        // Enum order is Sunday..Saturday, which is the parameter order of the constructor.
+        var flags = Enum.GetValues<DayOfWeek>().Select(day => weekDays[day] ? "true" : "false");
+        return $"new WeekDays({string.Join(", ", flags)})";
     }
 
     private static void AppendLoop(StringBuilder sb)
