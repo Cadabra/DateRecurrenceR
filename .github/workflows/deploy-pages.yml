@@ -23,8 +23,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          # The docs app targets net10.0, but the referenced library also targets net11.0,
-          # so restore needs an SDK that knows about .NET 11.
+          # The docs app targets net11.0.
           dotnet-version: '11.0.x'
 
       - name: Publish Blazor WASM
