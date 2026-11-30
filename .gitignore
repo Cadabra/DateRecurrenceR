@@ -5,3 +5,8 @@ bin
 obj
 
 *.user
+# Local benchmark output
+BenchmarkDotNet.Artifacts/
+
+# Local preview configuration
+.claude/launch.json
