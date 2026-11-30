@@ -4,13 +4,21 @@
 
 <div class="code-snippet-wrapper">
     <div class="code-snippet-header">
-        @if (HasPattern)
+        @if (HasVariants)
         {
             <div class="code-snippet-toggle" role="group" aria-label="Code style">
                 <button type="button" class="@ToggleClass(Models.CodeStyle.Enumerator)"
                         @onclick="() => SetStyle(Models.CodeStyle.Enumerator)">enumerator</button>
-                <button type="button" class="@ToggleClass(Models.CodeStyle.Pattern)"
-                        @onclick="() => SetStyle(Models.CodeStyle.Pattern)">pattern</button>
+                @if (HasCode(PatternCode))
+                {
+                    <button type="button" class="@ToggleClass(Models.CodeStyle.Pattern)"
+                            @onclick="() => SetStyle(Models.CodeStyle.Pattern)">pattern</button>
+                }
+                @if (HasCode(StringCode))
+                {
+                    <button type="button" class="@ToggleClass(Models.CodeStyle.FromString)"
+                            @onclick="() => SetStyle(Models.CodeStyle.FromString)">string</button>
+                }
             </div>
         }
         else
@@ -30,16 +38,30 @@
     /// <summary>Optional pattern-API variant. When set, a style toggle is shown.</summary>
     [Parameter] public string? PatternCode { get; set; }
 
+    /// <summary>Optional <c>Recurrence.FromString</c> variant. When set, a style toggle is shown.</summary>
+    [Parameter] public string? StringCode { get; set; }
+
     private string _elementId = $"code-{Guid.NewGuid():N}";
     private bool _copied;
 
-    private bool HasPattern => !string.IsNullOrEmpty(PatternCode);
+    private static bool HasCode(string? code) => !string.IsNullOrEmpty(code);
 
-    private Models.CodeStyle EffectiveStyle =>
-        HasPattern ? CodeStyle.Current : Models.CodeStyle.Enumerator;
+    private bool HasVariants => HasCode(PatternCode) || HasCode(StringCode);
 
-    private string Displayed =>
-        EffectiveStyle == Models.CodeStyle.Pattern ? PatternCode! : Code;
+    /// <summary>The selected style, or the enumerator style when this box has no code for the selection.</summary>
+    private Models.CodeStyle EffectiveStyle => CodeStyle.Current switch
+    {
+        Models.CodeStyle.Pattern when HasCode(PatternCode) => Models.CodeStyle.Pattern,
+        Models.CodeStyle.FromString when HasCode(StringCode) => Models.CodeStyle.FromString,
+        _ => Models.CodeStyle.Enumerator
+    };
+
+    private string Displayed => EffectiveStyle switch
+    {
+        Models.CodeStyle.Pattern => PatternCode!,
+        Models.CodeStyle.FromString => StringCode!,
+        _ => Code
+    };
 
     protected override void OnInitialized() => CodeStyle.Changed += OnStyleChanged;
 
@@ -50,7 +72,7 @@
     private void SetStyle(Models.CodeStyle style) => CodeStyle.Current = style;
 
     private string ToggleClass(Models.CodeStyle style) =>
-        CodeStyle.Current == style ? "code-snippet-toggle-btn active" : "code-snippet-toggle-btn";
+        EffectiveStyle == style ? "code-snippet-toggle-btn active" : "code-snippet-toggle-btn";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

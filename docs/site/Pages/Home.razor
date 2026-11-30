@@ -40,12 +40,18 @@
         <div class="home-feature-desc">merge multiple patterns into one sorted stream.</div>
         <div class="home-feature-link">> explore</div>
     </a>
+    <a class="home-feature-card" href="parse">
+        <div class="home-feature-title">string</div>
+        <div class="home-feature-desc">save a series as 20260101D2C10 and restore it with FromString.</div>
+        <div class="home-feature-link">> explore</div>
+    </a>
 </div>
 
 <div class="home-section-label">// quick start</div>
 <CodeSnippetBox Code=@(@"using DateRecurrenceR;
+using DateRecurrenceR.Core;
 
-var beginDate      = new DateOnly(2025, 1, 1);
+var beginDate     = new DateOnly(2025, 1, 1);
 var endDate        = new DateOnly(2025, 12, 31);
 var interval       = new Interval(1);
 var weekDays       = new WeekDays(false, true, false, true, false, false, false); // Mon, Wed
@@ -69,6 +75,12 @@ while (enumerator.MoveNext())
             <div class="highlight-box">
                 <div class="highlight-box-title">subranges</div>
                 <div class="highlight-box-desc">every pattern supports date-range and count-limited subrange overloads for slicing results.</div>
+            </div>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <div class="highlight-box">
+                <div class="highlight-box-title">compact strings</div>
+                <div class="highlight-box-desc">any series fits in a short, culture-independent string for a database column or a url. <a class="rs-box-link" href="parse">try the parser ›</a></div>
             </div>
         </MudItem>
     </MudGrid>
