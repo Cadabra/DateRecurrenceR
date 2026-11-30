@@ -1,0 +1,15 @@
+@* A recurrence string split into colored parts, each with its meaning under it *@
+
+<div class="rs-tokens">
+    @foreach (var token in Info.Tokens)
+    {
+        <div class="rs-token rs-token-@token.Role.ToString().ToLowerInvariant()">
+            <span class="rs-token-text">@token.Text</span>
+            <span class="rs-token-meaning">@token.Meaning</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RecurrenceStringInfo Info { get; set; } = null!;
+}

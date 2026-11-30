@@ -1,0 +1,287 @@
+@page "/parse"
+@using DateRange = DateRecurrenceR.Core.DateRange
+@inject RecurrenceService Svc
+@inject NavigationManager Nav
+@inject CodeStyleState CodeStyle
+
+<PageTitle>String — DateRecurrenceR Demo</PageTitle>
+
+<PageLayout Title="string" Description="restore a series from its compact string with Recurrence.FromString"
+            Result="@_result" ShowRecurrenceString="false">
+    <ChildContent>
+        <div class="config-form">
+            <div class="panel-title">// recurrence string</div>
+
+            <MudTextField T="string" Label="Recurrence string" Value="@_text" ValueChanged="OnTextChanged"
+                          Immediate="true" Placeholder="20260101W2D15S1U20261231"
+                          Margin="Margin.Dense" Variant="Variant.Outlined" />
+
+            @if (_info is not null)
+            {
+                <RecurrenceStringTokens Info="@_info" />
+
+                @if (!string.Equals(_info.Canonical, _text?.Trim(), StringComparison.Ordinal))
+                {
+                    <div class="rs-box-note">
+                        <code>ToString()</code> writes this string as <code>@_info.Canonical</code>.
+                        Parsing accepts both forms.
+                    </div>
+                }
+            }
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
+            }
+
+            @if (_isPatternOnly)
+            {
+                <div class="section-caption">// date range — a pattern-only string has no dates</div>
+
+                <MudDatePicker Label="Begin Date"
+                               Date="@_beginDate.ToDateTime(TimeOnly.MinValue)"
+                               DateChanged="@(d => SetBeginDate(d))"
+                               DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" />
+
+                <div class="subrange-mode-btns">
+                    @foreach (var (mode, label) in LimitModes)
+                    {
+                        var captured = mode;
+                        <MudChip T="string"
+                                 Color="@(_limit == captured ? Color.Primary : Color.Default)"
+                                 Variant="@(_limit == captured ? Variant.Filled : Variant.Outlined)"
+                                 Size="Size.Small"
+                                 OnClick="@(() => SetLimit(captured))">
+                            @label
+                        </MudChip>
+                    }
+                </div>
+
+                @if (_limit == LimitMode.EndDate)
+                {
+                    <MudDatePicker Label="End Date"
+                                   Date="@_endDate.ToDateTime(TimeOnly.MinValue)"
+                                   DateChanged="@(d => SetEndDate(d))"
+                                   DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" />
+                }
+                else if (_limit == LimitMode.Count)
+                {
+                    <MudNumericField T="int" Label="Count" Value="@_count" ValueChanged="@(c => SetCount(c))"
+                                     Min="0" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:160px;" />
+                }
+            }
+            else if (_info?.DateRange is not null)
+            {
+                <div class="rs-box-note">The start date and the limit come from the string itself.</div>
+            }
+        </div>
+
+        <div class="config-form">
+            <div class="panel-title">// examples</div>
+            <div class="rs-examples">
+                @foreach (var (text, description) in Examples)
+                {
+                    <button type="button" class="rs-example @(IsCurrent(text) ? "active" : "")"
+                            @onclick="() => Load(text)">
+                        <span class="rs-example-string">@text</span>
+                        <span class="rs-example-desc">@description</span>
+                    </button>
+                }
+            </div>
+
+            <div class="section-caption">// strings that do not parse</div>
+            <div class="rs-examples">
+                @foreach (var (text, description) in InvalidExamples)
+                {
+                    <button type="button" class="rs-example @(IsCurrent(text) ? "active" : "")"
+                            @onclick="() => Load(text)">
+                        <span class="rs-example-string">@text</span>
+                        <span class="rs-example-desc">@description</span>
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="config-form">
+            <div class="panel-title">// format</div>
+            <table class="rs-format-table">
+                <tbody>
+                    @foreach (var (format, meaning) in Formats)
+                    {
+                        <tr>
+                            <td><code>@format</code></td>
+                            <td>@meaning</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="rs-box-note">
+                Days of the week are digits from <code>0</code> (Sunday) to <code>6</code> (Saturday).
+                The index of a day is <code>1</code> to <code>4</code>, or <code>L</code> for the last one.
+                When <code>S</code> is not given, the week starts on Monday.
+            </div>
+            <div class="rs-box-note">
+                A full string puts the start date (<code>yyyyMMdd</code>) in front of the pattern and can end with
+                a count (<code>C[count]</code>) or an end date (<code>U[yyyyMMdd]</code>).
+                Case and surrounding spaces do not matter.
+            </div>
+        </div>
+    </ChildContent>
+    <EmptyHint>Enter a valid string or pick an example to see its dates.</EmptyHint>
+</PageLayout>
+
+@code {
+    private const string DefaultText = "20260101W2D15S1U20261231";
+
+    /// <summary>The string from a link such as <c>parse?s=20260101D2C10</c>.</summary>
+    [SupplyParameterFromQuery(Name = "s")]
+    public string? QueryText { get; set; }
+
+    private string? _text = DefaultText;
+    private string? _appliedQuery;
+    private RecurrenceStringInfo? _info;
+    private bool _isPatternOnly;
+    private string? _error;
+    private RecurrenceResult? _result;
+
+    // The date range for a pattern-only string.
+    private DateOnly _beginDate = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly _endDate = DateOnly.FromDateTime(DateTime.Today.AddYears(1));
+    private LimitMode _limit = LimitMode.Count;
+    private int _count = 10;
+
+    private enum LimitMode { EndDate, Count, None }
+
+    private static readonly (LimitMode Mode, string Label)[] LimitModes =
+    [
+        (LimitMode.Count, "Count"),
+        (LimitMode.EndDate, "End Date"),
+        (LimitMode.None, "No Limit")
+    ];
+
+    private static readonly (string Text, string Description)[] Examples =
+    [
+        ("20260101D2C10", "every second day, 10 occurrences"),
+        ("20260101W2D15S1U20261231", "Monday and Friday of every second week, until 2026-12-31"),
+        ("20260101M1D31C12", "day 31 of each month, or the last day of a shorter month"),
+        ("20260101M1IL5C12", "the last Friday of each month"),
+        ("20240101Y1M2D29C8", "February 29, or February 28 in a common year"),
+        ("20260101Y1M11I44C5", "the fourth Thursday of November"),
+        ("20260101Y1D256C5", "day 256 of each year"),
+        ("20260101D7", "every seventh day, with no end"),
+        ("W1D135", "pattern only: Monday, Wednesday and Friday, dates from the inputs"),
+        ("20260101m1i22c6", "lower case and a short form also parse")
+    ];
+
+    private static readonly (string Text, string Description)[] InvalidExamples =
+    [
+        ("20260101D2C10U20261231", "a count and an end date together"),
+        ("20261301D2C10", "month 13 in the start date"),
+        ("D2C10", "a count without a start date"),
+        ("20260101W1D7", "day 7 does not exist; days are 0 to 6")
+    ];
+
+    private static readonly (string Format, string Meaning)[] Formats =
+    [
+        ("D[interval]", "daily"),
+        ("W[interval]D[days](S[firstDay])", "weekly by week days"),
+        ("M[interval]D[dayOfMonth]", "monthly by day"),
+        ("M[interval]I[index][dayOfWeek]", "monthly by week day"),
+        ("Y[interval]M[month]D[dayOfMonth]", "yearly by day"),
+        ("Y[interval]M[month]I[index][dayOfWeek]", "yearly by week day"),
+        ("Y[interval]D[dayOfYear]", "yearly by day of year")
+    ];
+
+    protected override void OnInitialized()
+    {
+        // This page is about the string API, so its code examples start in the string style.
+        CodeStyle.Current = Models.CodeStyle.FromString;
+    }
+
+    protected override void OnParametersSet()
+    {
+        // A link fills the input. Typing also changes the link; the guard keeps that change
+        // from writing the same text back into the input.
+        if (QueryText != _appliedQuery)
+        {
+            _appliedQuery = QueryText;
+            if (!string.IsNullOrEmpty(QueryText)) _text = QueryText;
+        }
+
+        Update();
+    }
+
+    private void OnTextChanged(string? text) => Load(text);
+
+    private void Load(string? text)
+    {
+        _text = text;
+        Update();
+
+        // Keep the address shareable: it always holds the current string.
+        _appliedQuery = string.IsNullOrEmpty(text) ? null : text;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("s", _appliedQuery), replace: true);
+    }
+
+    private bool IsCurrent(string text) => string.Equals(_text, text, StringComparison.Ordinal);
+
+    private void SetBeginDate(DateTime? date)
+    {
+        if (date.HasValue) _beginDate = DateOnly.FromDateTime(date.Value);
+        Update();
+    }
+
+    private void SetEndDate(DateTime? date)
+    {
+        if (date.HasValue) _endDate = DateOnly.FromDateTime(date.Value);
+        Update();
+    }
+
+    private void SetCount(int count)
+    {
+        _count = count;
+        Update();
+    }
+
+    private void SetLimit(LimitMode limit)
+    {
+        _limit = limit;
+        Update();
+    }
+
+    private void Update()
+    {
+        _isPatternOnly = RecurrenceStringExplainer.IsPatternOnly(_text);
+        _info = RecurrenceStringExplainer.TryExplain(_text, out var info, out _) ? info : null;
+
+        if (string.IsNullOrWhiteSpace(_text))
+        {
+            _error = null;
+            _result = null;
+            return;
+        }
+
+        if (_isPatternOnly && _limit == LimitMode.EndDate && _endDate < _beginDate)
+        {
+            _error = "Begin date must be ≤ end date.";
+            _result = null;
+            return;
+        }
+
+        if (_isPatternOnly && _limit == LimitMode.Count && _count < 0)
+        {
+            _error = "Count must be ≥ 0.";
+            _result = null;
+            return;
+        }
+
+        _result = Svc.GetFromString(_text, BuildRange(), out _error);
+    }
+
+    private DateRange BuildRange() => _limit switch
+    {
+        LimitMode.EndDate => new DateRange(_beginDate, _endDate),
+        LimitMode.Count => new DateRange(_beginDate, _count),
+        _ => new DateRange(_beginDate)
+    };
+}

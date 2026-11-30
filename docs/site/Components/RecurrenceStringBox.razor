@@ -1,0 +1,87 @@
+@* The compact string of the generated series, split into parts, with a link to the parser page *@
+@inject IJSRuntime JS
+
+@if (Result.RecurrenceStrings.Count == 1)
+{
+    var text = Result.RecurrenceStrings[0];
+
+    <div class="rs-box">
+        <div class="rs-box-header">
+            <span class="rs-box-title">// recurrence string</span>
+            <div class="rs-box-actions">
+                <button type="button" class="code-snippet-copy @(_copied == -1 ? "copied" : "")"
+                        @onclick="() => Copy(-1, text)">@(_copied == -1 ? "✓ Copied" : "Copy")</button>
+                <a class="rs-box-link" href="@ParseHref(text)">open in parser ›</a>
+            </div>
+        </div>
+
+        @if (RecurrenceStringExplainer.TryExplain(text, out var info, out _))
+        {
+            <RecurrenceStringTokens Info="@info" />
+        }
+        else
+        {
+            <code class="rs-box-row-string">@text</code>
+        }
+
+        @if (Result.IsSubRange)
+        {
+            <div class="rs-box-note">
+                The string holds the whole series. The dates below are a sub-range of it:
+                the <em>string</em> code takes them with <code>GetSubRange</code> after the parse.
+            </div>
+        }
+    </div>
+}
+else if (Result.RecurrenceStrings.Count > 1)
+{
+    <div class="rs-box">
+        <div class="rs-box-header">
+            <span class="rs-box-title">// recurrence strings</span>
+        </div>
+        <div class="rs-box-note">A union has no string of its own. Each pattern is saved as its own string.</div>
+
+        @for (var i = 0; i < Result.RecurrenceStrings.Count; i++)
+        {
+            var index = i;
+            var text = Result.RecurrenceStrings[index];
+
+            <div class="rs-box-row">
+                <span class="pattern-dot pattern-dot-@index"></span>
+                <code class="rs-box-row-string">@text</code>
+                <button type="button" class="code-snippet-copy @(_copied == index ? "copied" : "")"
+                        @onclick="() => Copy(index, text)">@(_copied == index ? "✓" : "Copy")</button>
+                <a class="rs-box-link" href="@ParseHref(text)">parse ›</a>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public RecurrenceResult Result { get; set; } = null!;
+
+    // The copied row: -1 for the single string, else the pattern slot.
+    private int? _copied;
+
+    /// <summary>A link to the parser page. It is relative, so it also works under the GitHub Pages base path.</summary>
+    private static string ParseHref(string text) => $"parse?s={Uri.EscapeDataString(text)}";
+
+    private async Task Copy(int row, string text)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("copyToClipboard", text);
+        }
+        catch (JSException)
+        {
+            // The browser can refuse clipboard access. The string stays visible to copy by hand.
+            return;
+        }
+
+        _copied = row;
+        StateHasChanged();
+        await Task.Delay(2000);
+        if (_copied == row) _copied = null;
+        StateHasChanged();
+    }
+}

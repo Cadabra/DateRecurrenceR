@@ -12,7 +12,16 @@
             <line x1="8" y1="2" x2="8" y2="6"/>
             <line x1="3" y1="10" x2="21" y2="10"/>
         </svg>
-        <div class="result-empty-text">Configure parameters and click <strong>Generate</strong> to see results.</div>
+        <div class="result-empty-text">
+            @if (EmptyHint is not null)
+            {
+                @EmptyHint
+            }
+            else
+            {
+                <text>Configure parameters and click <strong>Generate</strong> to see results.</text>
+            }
+        </div>
     </div>
 }
 else
@@ -20,6 +29,11 @@ else
     <div class="result-header">
         <span class="result-header-title">// results — @Result.TotalCount dates generated</span>
     </div>
+
+    @if (ShowRecurrenceString)
+    {
+        <RecurrenceStringBox Result="@Result" />
+    }
 
     @if (Result.IsTruncated)
     {
@@ -96,7 +110,8 @@ else
         @if (!string.IsNullOrEmpty(Result.CSharpSnippet))
         {
             <div class="result-snippet">
-                <CodeSnippetBox Code="@Result.CSharpSnippet" PatternCode="@Result.PatternSnippet" />
+                <CodeSnippetBox Code="@Result.CSharpSnippet" PatternCode="@Result.PatternSnippet"
+                                StringCode="@Result.StringSnippet" />
             </div>
         }
     }
@@ -104,6 +119,8 @@ else
 
 @code {
     [Parameter] public RecurrenceResult? Result { get; set; }
+    [Parameter] public bool ShowRecurrenceString { get; set; } = true;
+    [Parameter] public RenderFragment? EmptyHint { get; set; }
 
     private const int PageSize = 50;
     private int _page = 1;

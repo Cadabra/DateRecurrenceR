@@ -7,7 +7,7 @@
         @ChildContent
     </div>
     <div class="result-column">
-        <RecurrenceResultPanel Result="@Result" />
+        <RecurrenceResultPanel Result="@Result" ShowRecurrenceString="@ShowRecurrenceString" EmptyHint="@EmptyHint" />
     </div>
 </div>
 
@@ -16,4 +16,10 @@
     [Parameter, EditorRequired] public string Description { get; set; } = "";
     [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RecurrenceResult? Result { get; set; }
+
+    /// <summary>Shows the compact string of the result. The parser page shows its own breakdown instead.</summary>
+    [Parameter] public bool ShowRecurrenceString { get; set; } = true;
+
+    /// <summary>The text shown before there is a result. The default asks for a click on Generate.</summary>
+    [Parameter] public RenderFragment? EmptyHint { get; set; }
 }

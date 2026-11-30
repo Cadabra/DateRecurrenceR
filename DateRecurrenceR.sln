@@ -24,6 +24,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "doc", "doc", "{92C21507-917
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DateRecurrenceR.Tests.Common", "test\DateRecurrenceR.Tests.Common\DateRecurrenceR.Tests.Common.csproj", "{0B758070-E8A6-4C83-888F-5DAA65E17F46}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UsingWithStrings", "samples\UsingWithStrings\UsingWithStrings.csproj", "{C4F0F171-9171-4F82-8B75-FD428385B2FD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -130,6 +132,18 @@ Global
 		{0B758070-E8A6-4C83-888F-5DAA65E17F46}.Release|x64.Build.0 = Release|Any CPU
 		{0B758070-E8A6-4C83-888F-5DAA65E17F46}.Release|x86.ActiveCfg = Release|Any CPU
 		{0B758070-E8A6-4C83-888F-5DAA65E17F46}.Release|x86.Build.0 = Release|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Debug|x64.Build.0 = Debug|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Debug|x86.Build.0 = Debug|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Release|x64.ActiveCfg = Release|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Release|x64.Build.0 = Release|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Release|x86.ActiveCfg = Release|Any CPU
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -143,5 +157,6 @@ Global
 		{5D0BE027-F003-4AF2-ABB7-CCD3F4145308} = {E2F4B6DD-D0A9-4651-9BD4-9232E027323A}
 		{73A0C19B-8999-485E-AF03-8537EEAB56CB} = {92C21507-9175-4CD6-ADE0-8A7A93142640}
 		{0B758070-E8A6-4C83-888F-5DAA65E17F46} = {BA0C3720-8521-4850-918C-C5A6AFA4EBFA}
+		{C4F0F171-9171-4F82-8B75-FD428385B2FD} = {E2F4B6DD-D0A9-4651-9BD4-9232E027323A}
 	EndGlobalSection
 EndGlobal
